@@ -1,199 +1,196 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+/*
+ * N1 ブラウザQA（Playwright）。リポジトリのルートで簡易サーバーを立ててから：
+ *   python3 -m http.server 4173
+ *   node n1/tests/qa.mjs            … 通常（全画面サイズで1周＋機能）
+ *   node n1/tests/qa.mjs --sweep    … 上に加えて、全種類の質問を小さい画面3種で表示
+ * 環境変数：PLAYWRIGHT_ENTRY / CHROME_PATH / N1_URL
+ * ここで分かるのは表示と動作まで。実機の操作感と面白さは人の試遊で確かめる。
+ */
+const { chromium } = await import(process.env.PLAYWRIGHT_ENTRY || 'playwright').then(m => m.default || m);
+const URL_ = process.env.N1_URL || 'http://127.0.0.1:4173/n1/';
+const sweep = process.argv.includes('--sweep');
+const checks = [], problems = [];
+const ok = (name, pass, detail = '') => { checks.push(pass); console.log((pass ? 'ok   ' : 'NG   ') + name + (pass ? '' : '  ' + detail)); };
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox', '--disable-background-networking', '--disable-component-update'] } : {}) });
 
-const { chromium } = await import(process.env.PLAYWRIGHT_ENTRY || 'playwright');
-const baseUrl = process.env.N1_URL || 'http://127.0.0.1:4173/n1/';
-const outputDir = path.resolve('n1/tests/screenshots');
-await mkdir(outputDir, { recursive: true });
-
-const report = {
-  baseUrl,
-  startedAt: new Date().toISOString(),
-  checks: [],
-  viewports: [],
-  fullRuns: [],
-  consoleErrors: [],
-  pageErrors: []
-};
-const check = (name, ok, detail = '') => {
-  report.checks.push({ name, ok, detail });
-  if (!ok) throw new Error(`${name}: ${detail}`);
-};
-
-const browser = await chromium.launch({
-  headless: true,
-  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+async function open(width, height, { mobile = true, query = '', init } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(width + 'px ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') problems.push(width + 'px ' + m.text()); });
+  page.on('response', r => { if (r.status() >= 400) problems.push(r.status() + ' ' + r.url()); });
+  if (init) await page.addInitScript(init);
+  await page.goto(URL_ + query, { waitUntil: 'load' });
+  return page;
+}
+const type = async (page, n) => { for (const d of String(n)) await page.click(`#pad [data-key="${d}"]`); await page.click('#pad [data-key="go"]'); };
+const question = page => page.evaluate(() => { const g = N1App.state().game, q = g.plan.questions[g.i]; return { truth: q.truth, zone: q.zone, speech: q.speech }; });
+// 回答画面が1画面に収まり、キーが押せる大きさかを測る
+const measureAsk = page => page.evaluate(() => {
+  const pad = document.getElementById('pad').getBoundingClientRect(), story = document.querySelector('.story');
+  const keys = [...document.querySelectorAll('#pad button')].map(b => b.getBoundingClientRect());
+  return {
+    speech: document.querySelector('.bubble').textContent,
+    below: Math.round(pad.bottom - innerHeight), wide: document.documentElement.scrollWidth - innerWidth,
+    hidden: story.scrollHeight - story.clientHeight,
+    key: Math.floor(Math.min(...keys.map(k => Math.min(k.width, k.height)))),
+    broken: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src)
+  };
 });
-try {
-  for (const width of [320, 390, 768, 1280]) {
-    const height = width <= 390 ? 844 : width === 768 ? 1024 : 800;
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
-    page.on('console', msg => { if (msg.type() === 'error') report.consoleErrors.push({ width, text: msg.text() }); });
-    page.on('pageerror', error => report.pageErrors.push({ width, text: error.message }));
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    check(`intro visible ${width}`, await page.getByRole('heading', { name: /正確に/ }).isVisible(), 'intro title');
-    await page.locator('#start').click();
-    await page.evaluate(() => { state.i=plan.questions.findIndex(q=>q.cardType==='product');state.phase='ask';render(); });
-    await page.locator('.product-zoom img').waitFor({ state: 'visible' });
-    const metrics = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-      portraitNatural: document.querySelector('.portrait img')?.naturalWidth || 0,
-      productNatural: document.querySelector('.product-zoom img')?.naturalWidth || 0,
-      productRect: Math.round(document.querySelector('.product-zoom img')?.getBoundingClientRect().width || 0)
-    }));
-    check(`no horizontal overflow ${width}`, metrics.scrollWidth <= metrics.clientWidth, JSON.stringify(metrics));
-    check(`high-res portrait ${width}`, metrics.portraitNatural >= 1024, JSON.stringify(metrics));
-    check(`product rendered ${width}`, metrics.productNatural >= 800 && metrics.productRect >= Math.min(180, width - 120), JSON.stringify(metrics));
-    await page.locator('.product-zoom').click();
-    check(`product zoom opens ${width}`, await page.locator('.productbox').isVisible(), 'zoom dialog');
-    await page.getByRole('button', { name: '閉じる ×' }).click();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(100);
-    const screenshot = path.join(outputDir, `n1-v060-${width}px.jpg`);
-    await page.screenshot({ path: screenshot, type: 'jpeg', quality: 78, fullPage: false });
-    report.viewports.push({ width, height, screenshot: path.relative('.', screenshot), metrics });
-    await page.close();
+const measureResult = page => page.evaluate(() => {
+  const r = s => document.querySelector(s).getBoundingClientRect(), box = r('.scale');
+  const tags = [...document.querySelectorAll('.ruler .tag')].map(t => t.getBoundingClientRect());
+  return {
+    wide: document.documentElement.scrollWidth - innerWidth, score: Math.round(r('.verdict').bottom), view: innerHeight,
+    outside: tags.some(t => t.left < box.left || t.right > box.right), text: document.querySelector('.result').innerText
+  };
+});
+async function week(page, pick, hook) {
+  for (let i = 0; i < 10; i++) {
+    await page.click('#listen');
+    if (hook) await hook(i);
+    const q = await question(page);
+    await type(page, pick(q, i));
+    await page.waitForSelector('#next');
+    await page.click('#next');
+    if (i % 2 && i < 9) await page.click('#tomorrow');
   }
-
-  // Independently load every delivered category illustration at its actual browser path.
-  {
-    const catalogPage=await browser.newPage();
-    await catalogPage.goto(baseUrl,{waitUntil:'domcontentloaded'});
-    const images=await catalogPage.evaluate(async()=>Promise.all(window.N1Catalog.deliveredKeys.map(key=>new Promise(resolve=>{
-      const im=new Image();
-      im.onload=()=>resolve({key,ok:im.naturalWidth===800&&im.naturalHeight===600,w:im.naturalWidth,h:im.naturalHeight});
-      im.onerror=()=>resolve({key,ok:false,error:'image-load-failed'});
-      im.src='assets/catalog/'+key+'-neutral.webp';
-    }))));
-    check('all 32 WebP images load at 800x600',images.length===32&&images.every(img=>img.ok),JSON.stringify(images.filter(img=>!img.ok)));
-    report.catalogImages=images;
-    await catalogPage.close();
-  }
-
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  page.on('console', msg => { if (msg.type() === 'error') report.consoleErrors.push({ width: 390, text: msg.text() }); });
-  page.on('pageerror', error => report.pageErrors.push({ width: 390, text: error.message }));
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.locator('#start').click();
-  check('normal mode starts with 30-second preparation',await page.locator('#beginAnswer').innerText().then(t=>t.includes('30秒')),'normal mode label');
-  check('hint tokens removed',await page.locator('#hint').count()===0,'side questions must not offer clues via button');
-  await page.getByRole('button', { name: '会話ログ' }).click();
-  check('log opens before timed answer', await page.locator('.logbox').isVisible(), 'log dialog');
-  await page.getByRole('button', { name: '閉じる ×' }).click();
-  await page.locator('#beginAnswer').click();
-
-  for (const value of ['', '-1', '1.5', '999999999999']) {
-    await page.locator('#number').fill(value);
-    await page.locator('#submit').click();
-    check(`invalid input rejected ${JSON.stringify(value)}`, await page.locator('#number').getAttribute('aria-invalid') === 'true', await page.locator('#err').innerText());
-  }
-  for (let run = 1; run <= 3; run++) {
-    const seen = [];
-    for (let question = 0; question < 10; question++) {
-      const data = await page.evaluate(() => {
-        const q = plan.questions[state.i];
-        return { item: q.item, truth: q.truth, unit: q.unit, zone: q.zone, person: q.person };
-      });
-      seen.push(data.item);
-      await page.locator('#number').fill(String(data.truth));
-      await page.locator('#submit').click();
-      check(`run ${run} q${question + 1} exact score`, (await page.locator('.score').innerText()).includes('100'), data.item);
-      await page.locator('#next').click();
-      if (question % 2 === 1 && question < 9) {
-        check(`run ${run} daybreak ${question}`, await page.getByText('本日の合計').isVisible(), 'daybreak');
-        await page.locator('#nextDay').click();
-      }
-      if(question < 9)await page.locator('#beginAnswer').click();
-    }
-    check(`run ${run} reaches ending`, await page.getByText('ONE WEEK COMPLETE', { exact: false }).isVisible(), 'ending');
-    const recurrence = await page.evaluate(() => ({
-      q2: results.find(x=>x.legacyIndex===1)?.truth,
-      q9Base: results.find(x=>x.legacyIndex===8)?.truth,
-      q8: results.find(x=>x.legacyIndex===7)?.truth,
-      q10: results.find(x=>x.legacyIndex===11)?.truth,
-      productQ2: plan.questions.find(q=>q.legacyIndex===1)?.productId,
-      productQ9: plan.questions.find(q=>q.legacyIndex===8)?.productId,
-      productQ8: plan.questions.find(q=>q.legacyIndex===7)?.productId,
-      productQ10: plan.questions.find(q=>q.legacyIndex===11)?.productId,
-      saleRate: plan.questions.find(q=>q.legacyIndex===8)?.discountRate,
-      count: results.length
-    }));
-    check(`run ${run} q2 to q9 recurrence`, recurrence.q9Base === Math.round(recurrence.q2*(100-recurrence.saleRate)/100) && recurrence.productQ2 === recurrence.productQ9, JSON.stringify(recurrence));
-    check(`run ${run} q8 to q10 recurrence`, recurrence.q8 === recurrence.q10 && recurrence.productQ8 === recurrence.productQ10, JSON.stringify(recurrence));
-    check(`run ${run} has 10 answers`, recurrence.count === 10, JSON.stringify(recurrence));
-    report.fullRuns.push({ run, seen, recurrence });
-    if (run < 3) {
-      await page.getByRole('button', { name: /別の数字で/ }).click();
-      await page.locator('#beginAnswer').click();
-    }
-  }
-
-  // Test timeout semantics directly, avoiding a 15-second delay in the QA runner.
-  await page.evaluate(() => { timedMode=true; initRound(); screen='play'; state.phase='ready'; render(); });
-  await page.locator('#beginAnswer').click();
-  await page.evaluate(() => timeoutAnswer());
-  const timeoutResult=await page.evaluate(() => ({phase:state.phase, count:results.length, timeout:results[0]?.timeout, score:results[0]?.score}));
-  check('timed mode: timeout creates one zero-point answer',timeoutResult.phase==='result'&&timeoutResult.count===1&&timeoutResult.timeout&&timeoutResult.score===0,JSON.stringify(timeoutResult));
-
-  const sideMatrix=await page.evaluate(()=>{
-    const ids=new Set(),topics=new Set(),allUnits=new Set(),failures=[];
-    for(let seed=1;seed<=180;seed++){
-      const selected=window.N1SideQuestions.draw(seed);
-      for(const scene of Object.values(selected)){
-        ids.add(scene.id);topics.add(scene.theme);allUnits.add(scene.unit);
-        try{
-          window.N1SideQuestions.applyToQuestion({day:'月曜日'},scene);
-          if(scene.mode!=='facts'){
-            const zone=[scene.zone[0],scene.zone[1]];
-            for(const x of zone){
-              const q={truth:scene.truth,type:scene.type,mode:scene.mode,zone:scene.zone,scale:scene.scale};
-              const grade=score(x,q);
-              if(grade.score!==100||!grade.success)failures.push(scene.id+' '+x);
-            }
-          }
-        }catch(e){failures.push(scene.id+': '+e.message)}
-      }
-    }
-    return {scenes:ids.size,topics:topics.size,units:[...allUnits],failures};
-  });
-  check('24 approved incidental variants and 8 topics valid',sideMatrix.scenes===24&&sideMatrix.topics===8&&sideMatrix.failures.length===0,JSON.stringify(sideMatrix));
-  report.incidentalMatrix=sideMatrix;
-
-  const matrix = await page.evaluate(() => {
-    const rows = [];
-    for (let k = 0; k < 3; k++) {
-      const keys = Array(12).fill(k);
-      const questions = window.N1ScenarioV04.createPlan(build, keys).questions;
-      for (const q of questions) {
-        const exact = score(q.truth, q);
-        const airValue = Math.round((q.zone[0] + q.zone[1]) / 2);
-        const air = score(airValue, q);
-        const below = score(Math.max(q.min, q.truth - 1), q);
-        const above = score(Math.min(q.max, q.truth + 1), q);
-        rows.push({ index: q.index + 1, legacyIndex: q.legacyIndex, variation: k,
-          truth: q.truth, zone: q.zone, mode: q.mode, exact: exact.score,
-          socialScore: air.score, below: below.score, above: above.score,
-          min: q.min, max: q.max, opening: q.opening, item: q.item, source: q.source });
-      }
-    }
-    return rows;
-  });
-  check('30 variants produced', matrix.length === 30, String(matrix.length));
-  check('30 exact answers score 100', matrix.every(row => row.exact === 100), JSON.stringify(matrix.filter(row => row.exact !== 100)));
-  check('social air-zone answers score 100', matrix.filter(row=>row.mode !== 'facts').every(row => row.socialScore === 100), 'social-band score');
-  check('fact one-off answers never score 100', matrix.filter(row=>row.mode === 'facts').every(row => row.below < 100 && row.above < 100), 'strict fact quiz grade');
-  check('30 variants have openings', matrix.every(row => row.opening && row.opening.length >= 10), 'opening presence');
-  report.variantMatrix = matrix;
-  await page.close();
-
-  check('no console errors', report.consoleErrors.length === 0, JSON.stringify(report.consoleErrors));
-  check('no page errors', report.pageErrors.length === 0, JSON.stringify(report.pageErrors));
-} finally {
-  report.finishedAt = new Date().toISOString();
-  report.passed = report.checks.every(row => row.ok);
-  await writeFile('n1/tests/qa-report-v065.json', JSON.stringify(report, null, 2));
-  await browser.close();
+  await page.waitForSelector('.end');
 }
 
-console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, viewports: report.viewports.length, fullRuns: report.fullRuns.length, variants: report.variantMatrix?.length || 0 }, null, 2));
+/* 1. 画面サイズごとに1周 */
+for (const [w, h, mobile] of [[320, 568, true], [360, 640, true], [375, 553, true], [390, 664, true], [412, 780, true], [768, 1024, true], [1280, 800, false]]) {
+  const page = await open(w, h, { mobile }); const asks = [];
+  const start = await page.evaluate(() => { const b = document.getElementById('start').getBoundingClientRect(); return { bottom: b.bottom, view: innerHeight, wide: document.documentElement.scrollWidth - innerWidth }; });
+  ok(`${w}×${h} はじめるボタンが最初から見える`, start.bottom <= start.view && start.wide <= 0, JSON.stringify(start));
+  await page.click('#start');
+  await week(page, (q, i) => i % 2 ? q.truth : q.zone[1], async () => asks.push(await measureAsk(page)));
+  ok(`${w}×${h} 回答画面が1画面に収まる（10問）`, asks.every(a => a.below <= 0 && a.wide <= 0 && a.key >= 40 && !a.broken.length), JSON.stringify(asks.filter(a => a.below > 0 || a.wide > 0 || a.key < 40 || a.broken.length)));
+  const end = await page.evaluate(() => ({ card: Math.round(document.querySelector('.card').getBoundingClientRect().height), wide: document.documentElement.scrollWidth - innerWidth }));
+  ok(`${w}×${h} 成績画面が横にはみ出さない`, end.wide <= 0, JSON.stringify(end));
+  await page.context().close();
+}
+
+/* 2. 時間切れ・タイマー */
+{
+  const page = await open(390, 664);
+  await page.click('#quick'); await page.click('#listen');
+  const first = parseFloat(await page.textContent('#clock b'));
+  ok('15秒モードは15秒から始まる', first <= 15 && first > 13.5, String(first));
+  await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 16000; });
+  await page.waitForSelector('#next');
+  const text = await page.innerText('.result');
+  ok('時間切れは0点で、次へ進める', /時間切れ/.test(text) && /\b0点/.test(text.replace(/\n/g, '')), text.slice(0, 80));
+  await page.context().close();
+}
+
+/* 3. 途中で閉じても、同じ問題から再開できる */
+{
+  const page = await open(390, 664);
+  await page.click('#start');
+  for (let i = 0; i < 3; i++) { await page.click('#listen'); await type(page, 30 + i); await page.click('#next'); if (i % 2) await page.click('#tomorrow'); }
+  const before = await question(page);
+  await page.reload({ waitUntil: 'load' });
+  ok('再読み込みすると「続きから」が出る', await page.isVisible('#resume'));
+  await page.click('#resume');
+  const after = await page.evaluate(() => { const g = N1App.state().game; return { n: g.results.length, speech: g.plan.questions[g.i].speech, truth: g.plan.questions[g.i].truth, week: g.week }; });
+  ok('回答済みの3問を保ったまま、4問目に戻る', after.n === 3 && after.week === 1 && after.speech === before.speech && after.truth === before.truth, JSON.stringify(after));
+  await page.click('#listen');
+  await page.reload({ waitUntil: 'load' });
+  ok('回答中に閉じても、その問題からやり直せる', (await page.innerText('#resume')).includes('4問目'));
+  await page.context().close();
+}
+
+/* 4. キーボードと入力の端の動き */
+{
+  const page = await open(1280, 800, { mobile: false });
+  await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector('#listen');
+  await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector('#pad');
+  await page.keyboard.press('Enter');
+  ok('何も入れずに答えても、進まない', await page.isVisible('#pad'));
+  await page.keyboard.type('4x2');
+  ok('数字キーで入力できる（文字は無視）', (await page.textContent('#typed')) === '42');
+  await page.keyboard.press('Backspace'); await page.keyboard.type('1'); await page.keyboard.press('Enter'); await page.waitForSelector('#next');
+  await page.keyboard.press('Enter');
+  ok('答えた直後のEnterでは、結果を読み飛ばさない', await page.isVisible('#next'));
+  await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector('#listen'); await page.click('#listen');
+  const keys = async list => { for (const k of list) await page.click(`#pad [data-key="${k}"]`); return page.textContent('#typed'); };
+  ok('「6」「万」で60,000', (await keys(['6', 'man'])) === '60,000');
+  ok('9桁以上は入らない', (await keys(['0', '00', '0', '5'])).replace(/,/g, '').length <= 8);
+  ok('Cで消える・先頭に0だけは並ばない', (await keys(['clear', '00', '0', '0', '7'])) === '7');
+  await page.context().close();
+}
+
+/* 5. 会話ログ・参考写真・共有 */
+{
+  const page = await open(390, 664);
+  await page.click('#start'); await page.click('#listen'); await type(page, 52); await page.click('#next');
+  await page.click('#log');
+  ok('会話ログに、前の答えと実際の数字が残る', /43歳/.test(await page.innerText('.sheet')) && /52歳/.test(await page.innerText('.sheet')));
+  await page.click('#close'); await page.click('#listen'); await page.click('[data-photo]');
+  ok('参考写真が開いて、閉じられる', await page.isVisible('.sheet .shot'));
+  await page.click('#close'); await type(page, 45000); await page.click('#next'); await page.click('#tomorrow');
+  for (let i = 2; i < 10; i++) { const q0 = await page.click('#listen').then(() => question(page)); await type(page, q0.zone[0]); await page.click('#next'); if (i % 2 && i < 9) await page.click('#tomorrow'); }
+  await page.waitForSelector('.end');
+  const share = await page.evaluate(async () => {
+    const url = new URL(document.getElementById('post').href), text = url.searchParams.get('text');
+    // Xの数え方：半角1・全角と絵文字2・URLは23
+    const weight = [...text].reduce((n, c) => n + (c.codePointAt(0) <= 0x10ff ? 1 : 2), 0) + 23;
+    const blob = await N1App.drawImage(), bitmap = await createImageBitmap(blob);
+    return { host: url.host + url.pathname, link: url.searchParams.get('url'), text, weight, size: [bitmap.width, bitmap.height], kb: Math.round(blob.size / 1024) };
+  });
+  ok('Xの投稿画面へのリンクが正しい', share.host === 'x.com/intent/tweet' && share.link === 'https://tora3-mystery.github.io/short-ui-games/n1/', JSON.stringify(share));
+  ok('投稿文が280字（X換算）以内', share.weight <= 280, String(share.weight));
+  ok('共有画像が1200×675でできる', share.size.join() === '1200,675' && share.kb < 5000, JSON.stringify(share.size));
+  await page.click('#image'); await page.waitForSelector('.sheet .shot');
+  ok('共有画像の画面が開く', await page.isVisible('.sheet a[download]'));
+  await page.click('#close'); await page.click('#again');
+  ok('もう1週間で、2週目の別の問題になる', (await page.evaluate(() => N1App.state().game.week)) === 2);
+  await page.context().close();
+}
+
+/* 6. 端末に保存できない・壊れている場合 */
+for (const [name, init] of [
+  ['保存できない環境でも遊べる', () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); }],
+  ['保存データが壊れていても遊べる', () => { localStorage.setItem('n1_v1', '{"save":{"version":"v1.0.0","results":[{}],"picks":null},"products":5,"weeks":"x"'); }],
+  ['保存データの中身がおかしくても遊べる', () => { localStorage.setItem('n1_v1', '{"save":{"version":"v1.0.0","results":[{}],"picks":null,"options":{}},"products":5,"weeks":"x"}'); }]
+]) {
+  const page = await open(390, 664, { init });
+  await page.click('#start'); await page.click('#listen'); await type(page, 40);
+  ok(name, await page.isVisible('#next'));
+  await page.context().close();
+}
+
+/* 7. 全種類の質問を、小さい画面で実際に表示する */
+if (sweep) for (const [w, h] of [[320, 568], [375, 553], [390, 664]]) {
+  const page = await open(w, h), bad = [], scroll = [];
+  await page.click('#start'); await page.click('#listen'); await type(page, 40); await page.waitForSelector('#next');
+  const total = await page.evaluate(() => {
+    const seen = new Map(); let ids = [], kinds = [];
+    for (let n = 1; n <= 1500; n++) {
+      const r = N1Core.createRound(n, ids, kinds, [2026, 12, 24]), c = Object.values(r.chosen);
+      ids = [...c.map(p => p.id), ...ids].slice(0, 12); kinds = [...c.map(p => p.category), ...kinds].slice(0, 8);
+      for (const q of r.plan.questions) if (!seen.has(q.speech + q.item)) seen.set(q.speech + q.item, q);
+    }
+    window.pool = [...seen.values()]; return window.pool.length;
+  });
+  for (let k = 0; k < total; k++) {
+    // 2問目の枠に、調べたい質問を差し込んで本物の画面を出す
+    await page.evaluate(k => { const g = N1App.state().game; g.i = 0; g.results.length = 1; g.plan.questions[1] = window.pool[k]; document.getElementById('next').click(); document.getElementById('listen').click(); }, k);
+    const a = await measureAsk(page);
+    if (a.below > 0 || a.wide > 0 || a.key < 40) bad.push(a);
+    if (a.hidden > 0) scroll.push(a.hidden + 'px ' + a.speech);
+    const q = await question(page), x = [q.zone[0], q.truth, q.zone[1] * 3, Math.floor(q.truth / 4)][k % 4];
+    await page.evaluate(x => { for (const d of String(x)) document.querySelector(`#pad [data-key="${d}"]`).click(); document.querySelector('#pad [data-key="go"]').click(); }, Math.min(x, 99999999));
+    const r = await measureResult(page);
+    if (r.wide > 0 || r.outside || /undefined|NaN/.test(r.text)) bad.push({ speech: q.speech, wide: r.wide, outside: r.outside });
+  }
+  ok(`${w}×${h} 全${total}種類の質問と結果が崩れない`, !bad.length, JSON.stringify(bad.slice(0, 4)));
+  console.log(`     会話文が欄内スクロールになる質問 ${scroll.length}/${total}` + (scroll.length ? '（最大 ' + scroll.sort((p, q) => parseInt(q) - parseInt(p))[0] + '）' : ''));
+  await page.context().close();
+}
+
+ok('ページのエラー・読み込み失敗が0件', !problems.length, problems.slice(0, 5).join(' | '));
+await browser.close();
+console.log(`\n${checks.filter(Boolean).length}/${checks.length} 項目`);
+process.exit(checks.every(Boolean) ? 0 : 1);
