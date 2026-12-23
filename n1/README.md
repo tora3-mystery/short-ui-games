@@ -34,7 +34,7 @@ node n1/tests/qa.mjs --sweep               # 画面と操作（Playwright）
 
 ### 公開のしかた
 
-1. PRをmainへマージする。GitHub Pagesが数分で反映する。
+1. PRをmainへマージする。GitHub Pagesが数分で反映する。作品一覧（ルートの `index.html`）のN1の欄も、同じPRで公開版の表記に変わる。
 2. 公開URLを開き、はじめの画面の一番下が `N1 v1.0.0` になっているか見る。
 3. Xの下書きにURLを貼り、カード画像が出るか見る（以前の情報が残っていたら、末尾に `?v=1` を付ける）。
 4. 戻すときは、マージコミットを `git revert` してpushする。
