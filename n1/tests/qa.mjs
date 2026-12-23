@@ -31,7 +31,7 @@ const measureAsk = page => page.evaluate(() => {
   const keys = [...document.querySelectorAll('#pad button')].map(b => b.getBoundingClientRect());
   return {
     speech: document.querySelector('.bubble').textContent,
-    below: Math.round(pad.bottom - innerHeight), wide: document.documentElement.scrollWidth - innerWidth,
+    below: Math.max(Math.round(pad.bottom - innerHeight), Math.min(1, document.documentElement.scrollHeight - innerHeight)), wide: document.documentElement.scrollWidth - innerWidth,
     hidden: story.scrollHeight - story.clientHeight,
     key: Math.floor(Math.min(...keys.map(k => Math.min(k.width, k.height)))),
     broken: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src)
