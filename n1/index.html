@@ -1,143 +1,35 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131523"><meta name="description" content="相手が求めているのは正確な数字？それとも気持ちのよい数字？一週間の日常を数字入力で乗り切る短編クイズゲーム。"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffd16d'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' font-family='sans-serif' font-weight='900' fill='%2325212d'%3EN1%3C/text%3E%3C/svg%3E"><title>正確にお答えにならないでください。｜N1</title>
-<style>
-:root{--bg:#121523;--panel:#1d2234;--card:#292e42;--line:#42485f;--ink:#f9f4eb;--sub:#abb4c7;--pink:#fc7d9d;--yellow:#ffd16d;--aqua:#87e2d2;--bad:#ff9975}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#35395b 0,transparent 56%),var(--bg);color:var(--ink);font:16px/1.68 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;min-height:100vh}img{display:block;max-width:100%}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.35;cursor:not-allowed}a{color:var(--aqua)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
-.shell{width:min(760px,100%);margin:0 auto;padding:20px 18px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:9px 0 14px;position:sticky;top:0;z-index:10;background:#121523f2;backdrop-filter:blur(12px)}.logo{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--aqua)}.ver{font-size:11px;color:var(--sub)}.topnav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tiny{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 11px;font-size:12px;font-weight:700}
-.kicker{font-size:12px;letter-spacing:.22em;color:var(--aqua);font-weight:900}.title{font-size:clamp(38px,8.7vw,67px);line-height:1.18;letter-spacing:-.04em;margin:19px 0 20px;font-weight:950}.title em{color:var(--yellow);font-style:normal}.intro-lead{font-size:18px;font-weight:800;line-height:1.75}.intro-art{display:flex;align-items:center;justify-content:center;gap:8px;padding:27px 15px;border-radius:24px;background:linear-gradient(130deg,#3a2c4e,#243c4e);box-shadow:inset 0 0 0 1px #ffffff1e;margin:24px 0}.bigdigit{font-weight:950;font-size:clamp(40px,12vw,96px);line-height:1;color:var(--yellow);text-shadow:5px 6px 0 #11152260;transform:rotate(-6deg)}.intro-art .bubble{border:2px solid #fff8;border-radius:25px;padding:10px;background:#fff1;color:#fff;font-weight:800;transform:rotate(5deg)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0}.instructions{display:grid;gap:8px;color:var(--sub);font-size:14px}.instructions strong{color:var(--ink)}.button{background:var(--yellow);color:#25212d;border:0;border-radius:14px;font-weight:950;padding:15px 22px;min-height:52px;font-size:17px;box-shadow:0 5px 0 #a77932}.button:active{transform:translateY(3px);box-shadow:0 2px 0 #a77932}.button.secondary{background:#2e3449;color:var(--ink);border:1px solid #596076;box-shadow:none}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.muted{color:var(--sub)}.small{font-size:12px}.dayline{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:22px 0 12px}.day{font-weight:950;letter-spacing:.12em;font-size:13px;color:var(--yellow)}.step{color:var(--sub);font-size:12px;margin-left:auto}.bar{height:8px;background:#373b51;border-radius:10px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--aqua),var(--yellow));transition:width .32s}
-.scene-opening{margin:19px 0 10px;padding:11px 15px;background:#27364c;border-left:4px solid var(--aqua);border-radius:10px;color:#e7effa;font-weight:700;font-size:14px}.scene-head{display:flex;gap:16px;align-items:center}.portrait{flex:none;width:126px;height:126px;background:#313f56;border:3px solid #718198;border-radius:20px;overflow:hidden;box-shadow:0 10px 24px #0004}.portrait img{width:100%;height:100%;object-fit:cover}.person{font-weight:950;font-size:23px}.role{font-size:13px;color:var(--sub);overflow-wrap:anywhere}.scene{background:#fcf5e6;color:#292e42;border-radius:20px;padding:18px 19px;margin:18px 0 16px;position:relative;border-bottom:5px solid #d8c6aa;box-shadow:0 9px 16px #0002}.scene:before{content:"";position:absolute;left:50px;top:-11px;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:13px solid #fcf5e6}.scene .quote{font-weight:900;font-size:clamp(18px,4.8vw,25px);line-height:1.62}.scene .context{margin-top:9px;font-size:13px;color:#5c6271;border-top:1px dashed #acaaad;padding-top:9px}.item{background:linear-gradient(145deg,#30374e,#1d283e);border:1px solid #515a70;border-radius:18px;text-align:center;padding:15px;margin:14px 0}.product-zoom{display:block;width:min(100%,420px);margin:0 auto 8px;padding:0;border:0;border-radius:16px;overflow:hidden;background:#e8edf1;box-shadow:0 10px 28px #0006}.product-zoom img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;transition:transform .2s}.product-zoom:hover img{transform:scale(1.015)}.item .emoji{font-size:65px;line-height:1.35;filter:drop-shadow(0 8px 2px #080d1b55)}.item .itemname{font-weight:900;font-size:18px;line-height:1.55;margin-top:8px;overflow-wrap:anywhere}.item .brand-tag{display:inline-block;border-radius:7px;background:#526077;color:#fff;padding:2px 8px;font-size:11px;font-weight:800;margin-bottom:5px}.item .spec-before{font-size:13px;color:#d9e1ed;line-height:1.7;margin-top:7px;white-space:pre-line;overflow-wrap:anywhere}.item .disclaimer{font-size:11px;color:#c2cfdf;margin-top:8px}.item .itemsub{font-size:12px;color:var(--sub);margin:3px 0 8px}.hintrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.hintbtn{border:1px dashed #8691ae;background:#30354c;border-radius:10px;color:var(--ink);font-weight:800;padding:10px 13px;min-height:46px;font-size:13px}.hinttext{padding:10px 12px;background:#253b45;border-left:3px solid var(--aqua);border-radius:6px;margin:10px 0;font-size:14px}.inputlabel{font-weight:900;margin:20px 0 7px;display:block}.entryrow{display:flex;align-items:center;gap:12px}.entry{width:100%;font-size:32px;font-weight:900;letter-spacing:.03em;background:#f8f5ec;color:#202637;border:3px solid #e4c777;border-radius:14px;padding:10px 13px;min-width:0}.unit{font-size:22px;font-weight:900;white-space:nowrap}.inputtip{font-size:12px;color:var(--sub);min-height:22px;margin:4px 0 12px}.flexbuttons{display:flex;gap:10px;margin:12px 0}.flexbuttons>*{flex:1}.result-title{font-weight:950;font-size:clamp(25px,7vw,39px);letter-spacing:-.04em;line-height:1.3;margin:10px 0;color:var(--yellow)}.scorebox{background:linear-gradient(120deg,#51476a,#2f4652);border-radius:18px;padding:18px;margin:15px 0}.score{font-size:clamp(44px,11vw,78px);font-weight:950;line-height:1.05;color:#fff}.score small{font-size:16px;color:#e3e4ed}.truth{background:#2c3347;border-radius:16px;padding:15px;display:grid;gap:4px}.truth .truthnum{font-size:30px;color:var(--aqua);font-weight:950}.feedbackburst{margin:6px 0 12px;padding:12px 18px;border-radius:15px;background:linear-gradient(130deg,#5b3c23,#805d3b);border:2px solid var(--yellow);color:#fff4cc;font-size:22px;font-weight:950;text-align:center;letter-spacing:.04em;animation:scorePop .4s ease-out}
-@keyframes scorePop{0%{transform:scale(.9);opacity:.55}55%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
-@keyframes reactionRise{0%{transform:translateY(8px);opacity:0}100%{transform:translateY(0);opacity:1}}
-.scorebox .score{animation:scorePop .4s ease-out}
-.reaction{animation:reactionRise .35s ease-out}
-.timebox{padding:13px 16px;margin:14px 0;background:#273e4b;border:2px solid #87e6d9;border-radius:13px}
-.timebox.urgent{background:#462739;border-color:#fc7d9d}
-.timerclock{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:800}
-.timerclock strong{font-size:30px;color:var(--yellow);font-variant-numeric:tabular-nums}
-.timebox.urgent .timerclock strong{color:#ff9fb0}
-.timerbar{height:9px;border-radius:12px;background:#141827;overflow:hidden;margin-top:8px}
-.timerbar span{display:block;height:100%;background:#87e6d9;transition:width .1s linear}
-.timebox.urgent .timerbar span{background:#ff9fb0}
-@media(prefers-reduced-motion:reduce){.scorebox .score,.reaction{animation:none}.timerbar span{transition:none}}
-.reaction-turn{padding:7px 0;line-height:1.7}.reaction-turn+.reaction-turn{border-top:1px solid #b49b6a66}.reaction-turn strong{display:block;font-size:12px;color:#715364}.reaction{background:#fff0cc;color:#343040;border-left:6px solid var(--pink);border-radius:11px;padding:13px 17px;margin:14px 0;font-weight:800}.note{background:#262e41;color:var(--sub);padding:12px;border-radius:9px;font-size:13px;overflow-wrap:anywhere}.review{list-style:none;padding:0;margin:10px 0}.review li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}.review .left{min-width:0}.review strong{display:block}.review .right{font-weight:900;color:var(--yellow);white-space:nowrap}.stamp{font-size:12px;background:#344255;border:1px solid #647c90;border-radius:99px;padding:2px 8px;white-space:nowrap;display:inline-block}.endstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.endstat>div{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:12px 7px;text-align:center}.endstat strong{display:block;font-size:27px;color:var(--yellow)}.endstat span{font-size:11px;color:var(--sub)}.log-overlay,.product-overlay{position:fixed;inset:0;background:#070912e8;display:flex;align-items:flex-end;justify-content:center;z-index:30;padding-top:30px}.logbox,.productbox{background:#1f2538;border:1px solid #68728a;border-radius:20px 20px 0 0;width:min(760px,100%);padding:20px;max-height:92vh;overflow:auto;box-shadow:0 -6px 28px #0008}.productbox img{width:100%;max-height:72vh;object-fit:contain;border-radius:14px;background:#e9eef2;margin-top:10px}.productbox h2{font-size:16px;margin:0;max-width:80%;overflow-wrap:anywhere}.logitem{padding:10px 0;border-bottom:1px solid var(--line)}.logitem small{display:block;color:var(--sub)}.confetti{animation:pop .5s both}@keyframes pop{0%{transform:scale(.82);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}@media(max-width:420px){.shell{padding:12px 12px 45px}.top{align-items:flex-start}.panel{padding:15px}.portrait{width:104px;height:104px}.scene-head{gap:12px}.person{font-size:20px}.scene{padding:15px}.entry{font-size:27px}.flexbuttons{flex-direction:column}.endstat strong{font-size:23px}.product-zoom{width:100%}}
-.end-portrait{margin:14px 0 18px;padding:10px;border-radius:12px;background:#2b3348}
-</style></head>
-<body><main class="shell"><header class="top"><div><div class="logo">N1 / NUMBER & NUANCE</div><div class="ver">v0.6.0-rc5｜更新 2026/10/28 14:24 JST</div></div><nav class="topnav"><button id="logButton" class="tiny" style="display:none">会話ログ</button><a class="tiny" href="../" style="text-decoration:none">作品一覧</a></nav></header><div id="app" aria-live="polite"></div></main><div id="logMount"></div><div id="productMount"></div>
-<script src="./catalog-v1.js"></script><script src="./side-questions-v1.js"></script><script src="./scenario-v04.js"></script><script src="./game-core.js"></script>
-<script>
-'use strict';
-const {VERSION,PRICE_DATE,score}=window.N1Core;
-const fmt=n=>new Intl.NumberFormat('ja-JP').format(n);
-const neutralRole={
- makabe:'職場の先輩',umeda:'会社の同僚',arai:'会社の同僚',
- rika:'友人',souma:'知人',fujino:'会社の同僚',
- shoji:'経理部の社員',keisuke:'友人',hina:'職場の後輩'
-};
-const faces={
- makabe:{name:'真壁 先輩',role:'若く見られたい、でもお世辞には鋭い',c:'#f7b37a',h:'#403243',shirt:'#8869a6',kind:1},
- umeda:{name:'梅田 航',role:'買い物上手を自称する同僚',c:'#dbad85',h:'#313343',shirt:'#518a9b',kind:0},
- arai:{name:'新井 悠',role:'商品価格にやたら詳しい同僚',c:'#e8b78f',h:'#55443b',shirt:'#76a883',kind:0},
- rika:{name:'梨花',role:'ツッコミが速い友人',c:'#e7b49b',h:'#613949',shirt:'#d37e8b',kind:1},
- souma:{name:'相馬 さん',role:'有名人の話が好きな知人',c:'#d8ab89',h:'#494a4b',shirt:'#836aaa',kind:1},
- fujino:{name:'藤野 さん',role:'お返しを気にする気配り屋',c:'#ebbb91',h:'#51484b',shirt:'#ae7f5a',kind:1},
- shoji:{name:'庄司 徹',role:'数字に厳しい経理担当',c:'#dbaa81',h:'#303d46',shirt:'#637b9e',kind:0},
- keisuke:{name:'圭介',role:'街歩き好きの友人',c:'#f0c39a',h:'#464035',shirt:'#758c64',kind:0},
- hina:{name:'陽菜',role:'学生扱いされがちな後輩',c:'#f2cbb4',h:'#4d3e4b',shirt:'#d282a1',kind:1}
-};
-const app=document.getElementById('app'),logMount=document.getElementById('logMount'),productMount=document.getElementById('productMount'),logButton=document.getElementById('logButton');
-let plan=null;
-let timedMode=false,timerHandle=null,timerDeadline=0,timerPauseAt=0;
-let timerLimitMs=30000;
-const timerLeftMs=()=>Math.max(0,timerDeadline-Date.now());
-function stopAnswerTimer(){if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}}
-function updateAnswerTimer(){
- if(screen!=='play'||!state||state.phase!=='ask'||!timedMode||timerPauseAt)return;
- const remaining=timerLeftMs();
- const text=document.getElementById('timerSeconds'),bar=document.getElementById('timerProgress');
- if(text)text.textContent=(remaining/1000).toFixed(1)+'秒';
- if(bar)bar.style.width=(remaining/timerLimitMs*100).toFixed(2)+'%';
- const box=document.getElementById('timebox');
- if(box)box.className='timebox'+(remaining<=5000?' urgent':'');
- if(remaining<=0)timeoutAnswer();
-}
-function startAnswerTimer(){stopAnswerTimer();timerDeadline=Date.now()+timerLimitMs;timerPauseAt=0;timerHandle=setInterval(updateAnswerTimer,100);updateAnswerTimer()}
-function timeoutAnswer(){
- if(!timedMode||screen!=='play'||state.phase!=='ask')return;
- stopAnswerTimer();
- const q=plan.questions[state.i];
- results.push({score:0,air:0,exact:false,near:false,success:false,timeout:true,value:null,truth:q.truth,unit:q.unit,dayIndex:q.dayIndex,legacyIndex:q.legacyIndex,situationType:q.situationType||null});
- state.phase='result';state.value=null;render();
-}
-document.addEventListener('visibilitychange',()=>{
- if(!timedMode||screen!=='play'||!state||state.phase!=='ask')return;
- if(document.hidden){timerPauseAt=Date.now()}
- else if(timerPauseAt){timerDeadline+=Date.now()-timerPauseAt;timerPauseAt=0;updateAnswerTimer()}
-});
-let state=null,screen='intro',results=[],round=0,picks=[];
-// Every reference image is category-generic; never imply that it is an official photo.
-const categoryArtwork=Object.fromEntries(
- window.N1Catalog.deliveredKeys.map(key=>[key,'assets/catalog/'+key+'-neutral.webp'])
-);
-function productDrawing(q){
- const src=q.imageKey&&categoryArtwork[q.imageKey];
- if(!src)return '<div class="emoji" aria-hidden="true">'+escapeHtml(q.emoji||'🛍️')+'</div><div class="itemsub">該当カテゴリの画像が未登録です。</div>';
- const label='「'+q.item+'」の商品カテゴリ参考画像。実製品の写真とは異なります';
- return '<button type="button" class="product-zoom" data-product-src="'+escapeHtml(src)+'" data-product-label="'+escapeHtml(label)+'" aria-label="'+escapeHtml(q.item)+'の参考画像を拡大"><img src="'+escapeHtml(src)+'" width="800" height="600" alt="'+escapeHtml(label)+'" decoding="async"></button><div class="itemsub">カテゴリ参考画像（実製品の写真ではありません）。タップで拡大。</div>';
-}
-function portrait(id){return '<img src="assets/portraits/'+id+'.webp" width="1024" height="1024" alt="'+escapeHtml(faces[id].name)+'のポートレート" decoding="async" draggable="false">'}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function initRound(){
- let old=0;try{old=Number(localStorage.getItem('n1_rounds')||0)}catch(e){}
- round=old+1;
- try{localStorage.setItem('n1_rounds',String(round))}catch(e){}
- let recent=[],recentCategories=[];
- try{const previous=JSON.parse(localStorage.getItem('n1_recent_products')||'[]');recent=Array.isArray(previous)?previous.filter(x=>typeof x==='string').slice(0,12):[]}catch(e){}
- try{const x=JSON.parse(localStorage.getItem('n1_recent_categories')||'[]');recentCategories=Array.isArray(x)?x.filter(k=>typeof k==='string'&&window.N1Catalog.imageCatalog[k]).slice(0,8):[]}catch(e){}
- const next=window.N1Core.createRound(round,recent,recentCategories);
- try{
-   localStorage.setItem('n1_recent_products',JSON.stringify([...Object.values(next.chosen).map(x=>x.id),...recent].slice(0,12)));
-   localStorage.setItem('n1_recent_categories',JSON.stringify([...Object.values(next.chosen).map(x=>x.category),...recentCategories].slice(0,8)));
- }catch(e){}
- picks=next.picks;plan=next.plan;
- results=[];state={i:0,phase:'ask'};
- try{sessionStorage.setItem('n1_current_round',JSON.stringify({round,picks}))}catch(e){}
-}
-function render(){
- logButton.style.display=screen==='intro'||(timedMode&&screen==='play'&&state?.phase==='ask')?'none':'inline-block';
- if(screen==='intro'){app.innerHTML='<section><div class="kicker" style="margin-top:32px">FIVE DAYS / TEN NUMBERS</div><h1 class="title">正確に<br>お答えに<em>ならないで</em><br>ください。</h1><div class="intro-lead">この数字、正しく言えばいいんだっけ？<br>月曜から金曜まで、毎日2問。答えは数字だけ。</div><div class="intro-art"><span class="bigdigit">100</span><span class="bubble">ピタリでも100点。<br>空気を読んでも100点。</span></div><div class="panel instructions"><div><strong>01 /</strong> 相手の表情と質問の目的を読む。</div><div><strong>02 /</strong> 数字を入力。直後に反応と正解を確認。</div><div><strong>03 /</strong> 全10問。物語に関わる出来事は続き、ほかの会話は毎回入れ替わる。</div><div><strong>04 /</strong> 会話ログは、回答開始前に見返せる。</div></div><div class="flexbuttons"><button id="start" class="button secondary" style="margin-top:8px">通常モード（30秒）</button><button id="startTimed" class="button" style="margin-top:8px">⚡15秒チャレンジ</button></div><p class="small muted">制限時間は「回答開始」から。質問文を読む時間も含みます。時間切れは0点です。</p><p class="small muted">フィクションの短編ブラウザゲーム。実在商品の価格は商品ごとに確認した時点の公式税込通常表示額を使用。架空の購入・セール額は別扱い。データは外部送信しません。</p></section>';document.getElementById('start').onclick=()=>{timedMode=true;timerLimitMs=30000;stopAnswerTimer();initRound();state.phase='ready';screen='play';render()};
- document.getElementById('startTimed').onclick=()=>{timedMode=true;timerLimitMs=15000;stopAnswerTimer();initRound();state.phase='ready';screen='play';render()};return}
- if(screen==='daybreak'){
-  const dayNumber=Math.floor((state.i-1)/2),daily=window.N1ScenarioV04.dayBreak(dayNumber,results,plan.questions);
-  app.innerHTML='<div class="kicker" style="margin-top:26px">DAY '+(dayNumber+1)+' COMPLETE</div><section class="panel"><h2>'+escapeHtml(daily.title)+'</h2><p>'+escapeHtml(daily.reflection)+'</p><div class="scorebox" style="margin:12px 0"><div class="small">本日の合計（2問）</div><div class="score" style="font-size:42px">'+daily.score+'<small> / 200</small></div></div><div class="scene-opening">'+escapeHtml(daily.nextIntro)+'</div><button id="nextDay" class="button" style="width:100%">翌日へ →</button></section>';
-  document.getElementById('nextDay').onclick=()=>{screen='play';render();window.scrollTo({top:0,behavior:'instant'})};
-  return;
- }
- if(screen==='end'){let avg=Math.round(results.reduce((a,r)=>a+r.score,0)/results.length),exact=results.filter(r=>r.exact).length,good=results.filter(r=>r.success).length;let rank=avg>=90?'数字の魔術師':avg>=75?'空気読みの達人':avg>=55?'社交辞令の修行中':'数字で空気をかき回す人';let items=results.map((r,i)=>'<li><div class="left"><span class="small muted">'+plan.questions[i].day+' / Q'+(i+1)+'</span><strong>'+escapeHtml(plan.questions[i].slot)+'</strong><span class="small muted">'+(r.timeout?'回答なし':fmt(r.value)+r.unit)+' → '+fmt(r.truth)+r.unit+'</span></div><div class="right">'+r.score+'点'+(r.exact?' 🎯':'')+'</div></li>').join('');app.innerHTML='<div class="kicker" style="margin-top:30px">ONE WEEK COMPLETE / ROUND '+round+'</div><h1 class="title" style="font-size:clamp(34px,7vw,56px)">数字って、<br><em>難しい。</em></h1><div class="panel confetti"><div class="muted">あなたの称号</div><h2 style="font-size:30px;margin:6px 0">'+rank+'</h2><div class="score">'+avg+'<small> / 100 平均</small></div></div><div class="endstat"><div><strong>'+exact+'</strong><span>ピタリ的中</span></div><div><strong>'+good+'</strong><span>会話成功</span></div><div><strong>'+results.length+'</strong><span>回答した問題</span></div></div><div class="panel"><h2 style="margin-top:0">1週間の答え合わせ</h2><ul class="review">'+items+'</ul></div><p class="muted">商品は公式税込通常価格。人物・買い物の架空エピソードはフィクションです。</p><div class="flexbuttons"><button class="button" id="again">別の数字で、もう1週間 →</button><button class="button secondary" id="logEnd">会話ログ</button></div>';const finalScene=window.N1ScenarioV04.epilogue(results);
- app.innerHTML=app.innerHTML.replace('<div class="endstat">','<section class="panel"><h2>金曜日の後日談</h2><div class="scene-head end-portrait"><div class="portrait">'+portrait('shoji')+'</div><div><div class="person">庄司 徹</div><div class="role">経理部の社員</div></div></div>'+finalScene.lines.map(line=>'<div class="reaction-turn"><strong>'+escapeHtml(line.speaker)+'</strong>「'+escapeHtml(line.text)+'」</div>').join('')+'</section><div class="endstat">');
- document.getElementById('again').onclick=()=>{stopAnswerTimer();initRound();state.phase=timedMode?'ready':'ask';screen='play';render()};document.getElementById('logEnd').onclick=showLog;return}
- const q=plan.questions[state.i],p=faces[q.person],pct=Math.round(100*(state.i+1)/10),isResult=state.phase==='result';
- let top='<div class="dayline"><span class="day">'+q.day+'</span><span class="stamp">Q'+(state.i+1)+' '+q.slot+'</span><span class="step">'+(state.i+1)+' / 10</span></div><div class="bar"><span style="width:'+pct+'%"></span></div>';
- let lead='<div class="scene-opening">'+escapeHtml(q.opening)+'</div><div class="panel"><div class="scene-head"><div class="portrait">'+portrait(q.person)+'</div><div><div class="person">'+p.name+'</div><div class="role">'+(neutralRole[q.person]||'知人')+'</div></div></div><div class="scene"><div class="quote">「'+escapeHtml(q.speech)+'」</div><div class="context">'+escapeHtml(q.context)+'</div></div>'+(q.cardType==='none'?'':'<div class="item">'+(q.cardType==='history'?'<div class="emoji" aria-hidden="true">'+escapeHtml(q.emoji)+'</div><div class="itemsub">建物の年代を推理してみよう。</div>':productDrawing(q))+'<div class="brand-tag">'+(q.cardType==='history'?'施設の歴史':q.legacyIndex===8?'架空セール・実在商品':q.source?'公式ブランド・型番あり':'数字推理')+'</div><div class="itemname">'+escapeHtml(q.item)+'</div><div class="spec-before">'+escapeHtml(q.publicDetail||'')+'</div>'+(q.cardType==='history'?'':q.source?'<div class="disclaimer">※税込価格は回答後に公開。名称・型番・仕様は回答前から確認できます。</div>':'')+'</div>');
- if(timedMode&&state.phase==='ready'){
-  app.innerHTML=top+'<div class="scene-opening">'+escapeHtml(q.opening)+'</div><div class="panel"><div class="scene-head"><div class="portrait">'+portrait(q.person)+'</div><div><div class="person">'+escapeHtml(p.name)+'</div><div class="role">'+escapeHtml(neutralRole[q.person]||'知人')+'</div></div></div><p>この人が話しかけようとしている。</p><p class="muted small">質問が表示されたら'+Math.round(timerLimitMs/1000)+'秒以内に数字を答えてください。過去の会話は開始前に確認できます。</p><button class="button" id="beginAnswer" style="width:100%">回答開始（'+Math.round(timerLimitMs/1000)+'秒） →</button></div>';
-  document.getElementById('beginAnswer').onclick=()=>{state.phase='ask';render();startAnswerTimer()};
-  return;
- }
- if(!isResult){app.innerHTML=top+lead+(timedMode?'<div class="timebox" id="timebox"><div class="timerclock">残り <strong id="timerSeconds">'+(timerLimitMs/1000).toFixed(1)+'秒</strong></div><div class="timerbar"><span id="timerProgress" style="width:100%"></span></div></div>':'')+'<label for="number" class="inputlabel">あなたなら、何と答える？</label><div class="entryrow"><input id="number" class="entry" type="text" inputmode="numeric" autocomplete="off" maxlength="12" enterkeyhint="done" placeholder="数字を入力" aria-describedby="err"><span class="unit">'+q.unit+'</span></div><div class="inputtip" id="err" role="status">整数で入力。単位は不要。確定後は変更できません。</div><button class="button" id="submit" style="width:100%">この数字で答える！ →</button></div><div class="small muted">※ 数字の出典や計算方法は答え合わせで表示します。過去の会話はログで確認できます。</div>';const inp=document.getElementById('number');inp.focus({preventScroll:true});const err=document.getElementById('err');const sub=()=>{let txt=inp.value.replace(/[,，\s]/g,'').trim();if(!/^[0-9]+$/.test(txt)||txt.length>12){err.textContent='半角数字の整数を入力してください。';inp.setAttribute('aria-invalid','true');return}const x=Number(txt);if(timedMode&&timerLeftMs()<=0){timeoutAnswer();return}if(!Number.isSafeInteger(x)||x<q.min||x>q.max){err.textContent=fmt(q.min)+'〜'+fmt(q.max)+'の範囲で入力してください。';inp.setAttribute('aria-invalid','true');return}inp.removeAttribute('aria-invalid');const r=score(x,q);if(timedMode){r.timeLeftMs=timerLeftMs();stopAnswerTimer()};results.push({...r,value:x,truth:q.truth,unit:q.unit,dayIndex:q.dayIndex,legacyIndex:q.legacyIndex,situationType:q.situationType||null});state.phase='result';state.value=x;render()};document.getElementById('submit').onclick=sub;inp.onkeydown=e=>{if(e.key==='Enter')sub()};return}
- const x=state.value,r=results[results.length-1],
- dialogue=r.timeout?{lines:[{speaker:p.name,text:'……返事を待っているうちに、話題が変わってしまった。'}]}:window.N1ScenarioV04.react(q,x,r,results.slice(0,-1)),isDirect=q.mode==='facts',scoreLabel=r.timeout?'時間切れ！':r.exact?(r.success?'奇跡のダブル成功！':'ピタリ的中！'):r.success?'会話、大成功！':r.score>=80?'ニアピン！':r.score<20?'大外れ！':'そんな答えも、ある。';
- const combo=(()=>{let n=0;for(let i=results.length-1;i>=0&&results[i].score===100;i--)n++;return n})();
- const flair=r.timeout?'⌛ 時間切れ':combo>=2?'🔥 '+combo+'連続100点！':r.exact?'🎯 ピタリ！':
-   r.success?(q.mode==='estimate'?'📐 概算成功！':'💬 空気読み成功！'):timedMode&&r.timeLeftMs<2000?'⏱ ギリギリ回答！':timedMode&&r.timeLeftMs>7000?'⚡ スピード回答！':'';
- const diff=r.timeout?'回答なし':'誤差 '+fmt(Math.abs(x-q.truth))+q.unit;
- app.innerHTML=top+lead+'</div><section class="confetti">'+(flair?'<div class="feedbackburst" role="status">'+escapeHtml(flair)+'</div>':'')+'<h2 class="result-title">'+scoreLabel+'</h2><div class="scorebox"><div class="small">今回の得点（ピタリは無条件100点）</div><div class="score">'+r.score+'<small> / 100</small></div><div class="small">'+(r.timeout?'⌛ 時間切れ':r.exact?'🎯 数値完全一致':r.success?'💬 相手の意図に合った回答':'📊 '+diff)+'</div></div><div class="reaction">'+dialogue.lines.map(line=>'<div class="reaction-turn"><strong>'+escapeHtml(line.speaker)+'</strong>「'+escapeHtml(line.text)+'」</div>').join('')+'</div><div class="truth"><div class="small muted">あなたの回答</div><div style="font-weight:900;font-size:23px">'+(r.timeout?'回答なし':fmt(x)+q.unit)+'</div><div class="small muted">実際の数字・答え</div><div class="truthnum">'+fmt(q.truth)+q.unit+'</div><div class="small">'+escapeHtml(q.explain)+'</div></div>'+(q.resultDetail?'<div class="note" style="margin-top:12px">'+escapeHtml(q.resultDetail)+'</div>':'')+(q.source?'<div class="note" style="margin-top:8px">📎 出典：<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(q.source)+'">'+(q.legacyIndex===8?'実在商品の公式ページ（割引は架空）':q.micro?'数値の参照元を見る':'公式情報を見る')+'</a><br>参照基準日：'+escapeHtml(q.factDate||(q.micro?'出典掲載時点':PRICE_DATE))+'</div>':'<div class="note" style="margin-top:8px">'+(q.legacyIndex===8?'※ 割引キャンペーンとセール価格はゲーム内の架空設定です。公式通常価格とは異なります。':'※ この会話・出来事はゲーム内の架空設定です。')+'</div>')+'<button class="button" id="next" style="width:100%;margin-top:18px">'+(state.i===9?'今週の成績を見る →':state.i%2===1?'今日の振り返りへ →':'次の質問へ →')+'</button></section>';document.getElementById('next').onclick=()=>{stopAnswerTimer();state.i++;state.phase=timedMode?'ready':'ask';if(state.i>=10)screen='end';else if(state.i%2===0)screen='daybreak';render();window.scrollTo({top:0,behavior:'instant'})}
-}
-function showLog(){const completed=results.map((r,i)=>{let q=plan.questions[i];return '<div class="logitem"><small>'+q.day+' Q'+(i+1)+' ｜ '+faces[q.person].name+'</small><strong>'+escapeHtml(q.speech)+'</strong><div>回答 '+(r.timeout?'時間切れ（回答なし）':fmt(r.value)+r.unit)+' ／ 正解 '+fmt(r.truth)+r.unit+' ｜ '+r.score+'点</div></div>'}).join('');logMount.innerHTML='<div class="log-overlay" id="overlay"><div class="logbox" role="dialog" aria-modal="true" aria-label="会話ログ"><div class="row"><h2>今週の会話ログ</h2><button class="tiny" id="closeLog">閉じる ×</button></div>'+(completed||'<p class="muted">まだ回答した問題はありません。</p>')+'</div></div>';document.getElementById('closeLog').onclick=closeLog;document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeLog()};document.addEventListener('keydown',escLog);}
-function escLog(e){if(e.key==='Escape')closeLog()}
-function closeLog(){logMount.innerHTML='';document.removeEventListener('keydown',escLog)}
-function openProduct(button){const src=button.dataset.productSrc,label=button.dataset.productLabel;productMount.innerHTML='<div class="product-overlay" id="productOverlay"><div class="productbox" role="dialog" aria-modal="true" aria-label="商品画像の拡大表示"><div class="row"><h2>'+escapeHtml(label)+'</h2><button class="tiny" id="closeProduct">閉じる ×</button></div><img src="'+src+'" width="800" height="600" alt="'+escapeHtml(label)+'"></div></div>';document.body.style.overflow='hidden';document.getElementById('closeProduct').onclick=closeProduct;document.getElementById('productOverlay').onclick=e=>{if(e.target.id==='productOverlay')closeProduct()};document.addEventListener('keydown',escProduct);document.getElementById('closeProduct').focus()}
-function escProduct(e){if(e.key==='Escape')closeProduct()}
-function closeProduct(){productMount.innerHTML='';document.body.style.overflow='';document.removeEventListener('keydown',escProduct)}
-app.addEventListener('click',e=>{const button=e.target.closest('.product-zoom');if(button)openProduct(button)});
-logButton.onclick=showLog;render();
-</script></body></html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>正確にお答えにならないでください。</title>
+<meta name="description" content="「私、何歳くらいに見える？」ピタリと当てても100点、空気を読んでも100点。月曜から金曜まで、数字だけで会話を乗り切る短編ブラウザゲーム。">
+<meta name="theme-color" content="#121523">
+<link rel="canonical" href="https://tora3-mystery.github.io/short-ui-games/n1/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="短編UIゲーム実験室">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="正確にお答えにならないでください。">
+<meta property="og:description" content="ピタリでも100点。空気を読んでも100点。数字だけで会話を乗り切る、全10問の無料ブラウザゲーム。">
+<meta property="og:url" content="https://tora3-mystery.github.io/short-ui-games/n1/">
+<meta property="og:image" content="https://tora3-mystery.github.io/short-ui-games/n1/assets/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="真壁先輩に「私、何歳くらいに見える？」と聞かれている。正確にお答えにならないでください。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffd16d'/%3E%3Ctext x='32' y='43' font-size='27' text-anchor='middle' font-family='sans-serif' font-weight='900' fill='%2325212d'%3E100%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css?v=1.0.0">
+</head>
+<body>
+<main id="app" class="app"></main>
+<div id="sheet"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">このゲームで遊ぶには、JavaScriptを有効にしてください。</p></noscript>
+<script src="./catalog-v1.js?v=1.0.0"></script>
+<script src="./side-questions-v1.js?v=1.0.0"></script>
+<script src="./scenario-v04.js?v=1.0.0"></script>
+<script src="./game-core.js?v=1.0.0"></script>
+<script src="./ui.js?v=1.0.0"></script>
+</body>
+</html>

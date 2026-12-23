@@ -44,12 +44,23 @@
  const deliveredKeys=Object.freeze(["eraser","correction_pen","correction_tape","pencil_case","pen","notebook","paper","underlay","earbuds","headphones","charger","cable","smartphone","mouse","keyboard","clock","speaker","mug","tumbler","coffee","kitchen","tableware","beauty","towel","bag","clothing","shoes","furniture","appliance","diffuser","gift","car"]);
  const deliveredSet=new Set(deliveredKeys);
  for(const key of deliveredKeys)if(!imageCatalog[key])throw new Error('Missing image category '+key);
+ // 共通写真と実物の見た目がはっきり違う商品（樹脂のふた付きマグに陶器の写真など）。
+ // 写真の代わりにアイコンを出す。写真そのものは残しておく。
+ const imageMismatch=new Set([
+  'nintendo-alarmo','apple-polishing','muji-eraser-black-large','muji-eraser-black-small-76726036','muji-diffuser',
+  'muji-underlay-pet-b5-83904333','muji-pp-pencil-case-large-76738886','muji-pp-pencil-case-small-76738879',
+  'muji-pencil-box-partition-84663079','muji-mesh-pencil-case-s-23058469','muji-mesh-pencil-case-l-23058438',
+  'muji-notebook-five-897320','muji-notebook-premium-b6-85626','muji-glass-mug-37527300',
+  'muji-lidded-mug-white-02181222','muji-lidded-mug-black-02181239','snowpeak-titanium-single450-mg143',
+  'snowpeak-titanium-single450-online-mg143ec','snowpeak-titanium-double450-mg153',
+  'ikea-lack-side-35-white-10514792','ikea-lack-side-55-white-10449909','ikea-lack-coffee-70-white-00361228'
+ ]);
  const product=(id,name,speechName,price,category,source,flags={})=>({
    id,name,speechName,price,category,source,brand:flags.brand||'MUJI',
    details:flags.details||'',priceCheckedAt:'2026-10-27',priceBasis:'official_including_tax',
    reviewed:true,
    assetReady:flags.assetReady===undefined?deliveredSet.has(category):!!flags.assetReady,
-   imageKey:category,
+   imageKey:category,imageFits:!imageMismatch.has(id),
    sourceType:flags.sourceType||'official_detail',
    emoji:flags.emoji||'🛍️',
    questionRoles:flags.roles||['fact','gift'],
@@ -107,7 +118,7 @@
   if(!item||!Number.isSafeInteger(item.price))throw new Error('missing legacy product: '+id);
   return {id,name:item.name,speechName:item.speechName||item.name,price:item.price,category:imageKey,
     source:item.url,brand:item.brand,details:item.detail,priceCheckedAt:'2026-10-26',
-    priceBasis:'official_including_tax',reviewed:true,assetReady:true,imageKey,
+    priceBasis:'official_including_tax',reviewed:true,assetReady:true,imageKey,imageFits:!imageMismatch.has(id),
     sourceType:'official_detail',emoji:item.emoji,questionRoles:roles,
     sceneOverrides:item.sceneOverrides||{},sceneVariant:item.sceneVariant||null};
  };
@@ -137,7 +148,7 @@
  };
  // Landmark increments are source-backed; do not conflate a building's year with its predecessor.
  const newLandmarks=Object.freeze([
-   {name:'横浜赤レンガ倉庫1号館',event:'竣工',year:1913,emoji:'🧱',source:'https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/rekishi/history.html',detail:'1号館は1913年竣工。2号館（1911年）と混同しない。',clue:'横浜新港にある赤レンガの倉庫。2号館とは建設年が異なる。'},
+   {name:'横浜赤レンガ倉庫1号館',event:'竣工',year:1913,emoji:'🧱',source:'https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/rekishi/history.html',detail:'1号館は1913年に竣工。隣の2号館は1911年。',clue:'横浜新港にある赤レンガの倉庫。2号館とは建設年が異なる。'},
    {name:'東京ドームホテル',event:'開業',year:2000,emoji:'🏨',source:'https://www.tokyo-dome.jp/company/history/',detail:'東京ドームホテルは2000年6月1日開業。東京ドーム本体の開場は1988年。',clue:'東京ドームシティの高層ホテル。ドーム本体より後から開業した。'},
    {name:'ラクーア（東京ドームシティ）',event:'開場',year:2003,emoji:'♨️',source:'https://www.tokyo-dome.jp/company/history/',detail:'LaQuaは2003年5月1日に開場した。',clue:'天然温泉や商業施設などを備える複合施設。2000年代に開場した。'},
    {name:'後楽園ゆうえんち（現在のアトラクションズ）',event:'開場',year:1955,emoji:'🎡',source:'https://www.tokyo-dome.jp/company/history/',detail:'後楽園ゆうえんちは1955年7月9日に開場した。現在の名称への変更は別の年。',clue:'東京の中心部に誕生した老舗遊園地。昭和の半ばから営業していた。'},

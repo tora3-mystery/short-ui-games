@@ -1,19 +1,11 @@
 /*
- * N1 scenario design v0.4.0 — independent, browser-compatible module.
- * This file does not load images and does not mutate the legacy UI.
- * Only mount it in n1/index.html AFTER Work's image/UI branch has been integrated.
- *
- * Usage:
- *   const plan = N1ScenarioV04.createPlan(build, picks);
- *   const question = plan.questions[index];
- *   const feedback = N1ScenarioV04.react(question, answer, grade, answerHistory);
- *   const interlude = N1ScenarioV04.dayBreak(dayIndex, answerHistory);
- *
- * Formatted text is raw data; render all untrusted strings as text, not HTML.
+ * N1 シナリオ — 月〜金の10問、人物ごとの反応、日ごとの振り返り、後日談。
+ * createPlan で10問を組み立て、react / dayBreak / epilogue が回答に応じた文章を返す。
+ * 返す文章はただの文字列。表示側で必ずエスケープすること。
  */
 (function (root) {
   'use strict';
-  const VERSION = '0.6.0-rc5';
+  const VERSION = '1.0.0';
   const ORDER = Object.freeze([0, 1, 2, 3, 4, 5, 9, 7, 8, 11]);
   const DAYS = Object.freeze(['月曜日','火曜日','水曜日','木曜日','金曜日']);
   const SCENES = Object.freeze([
@@ -28,28 +20,40 @@
     {id:'fri_sale',legacyIndex:8,character:'rika',day:4},
     {id:'fri_final',legacyIndex:11,character:'shoji',day:4}
   ]);
+  // 年齢は固定しない（仲間由紀恵さんは2026年10月30日に47歳になり、固定の46歳は誤りになった）。
+  // 生年月日から、遊んだ日の満年齢を計算する。生年は回答前に出さない。
   const CELEBRITIES = Object.freeze([
-    {name:'大久保佳代子',age:55,source:'https://www.p-jinriki.com/sp/talent/oasiz/',clue:'『めちゃイケ』に出演していた頃から知っている人には、だいたいの世代が分かると思うの。',hint:'1990年代にはオアシズとして活動を始めていて、2000年代にはOLと芸人の二足のわらじでも知られていた。'},
-    {name:'仲間由紀恵',age:46,source:'https://ogipro.com/talent/nakama/',clue:'『TRICK』が始まった頃は、まだ随分若かったわよね。',hint:'「TRICK」の連続ドラマは2000年から、「ごくせん」は2002年から。どちらも若い頃の主演作。'},
-    {name:'久本雅美',age:68,source:'https://www.talent-databank.co.jp/search/profile/2000041015',clue:'ずっとテレビで見てきたけど、昔は舞台が中心だったのよね。',hint:'1984年にWAHAHA本舗の設立に参加し、1990年代には「笑っていいとも！」でもおなじみだった。'}
+    {name:'大久保佳代子',birth:[1971,5,12],source:'https://www.p-jinriki.com/sp/talent/oasiz/',memory:'『めちゃイケ』が始まった1996年は、ふたりともまだ二十代だったわ'},
+    {name:'仲間由紀恵',birth:[1979,10,30],source:'https://ogipro.com/talent/nakama/',memory:'『TRICK』が始まった2000年は、ふたりともまだ二十歳だったわ'},
+    {name:'久本雅美',birth:[1958,7,9],source:'https://www.talent-databank.co.jp/search/profile/2000041015',memory:'WAHAHA本舗ができた1984年は、ふたりともまだ二十代だったわ'}
   ]);
+  const DEFAULT_TODAY = Object.freeze([2026,12,24]);
+  const ageOn = (birth,today) => today[0]-birth[0]-((today[1]<birth[1]||(today[1]===birth[1]&&today[2]<birth[2]))?1:0);
   // Year-question pool: construction/renovation/opening dates must be named precisely.
   // Dates and sources verified against the operators, municipalities or heritage registry.
   const LANDMARKS_POOL=Object.freeze([
     {name:'東京駅',event:'開業',year:1914,emoji:'🚉',source:'https://www.jreast.co.jp/estation/station/info.aspx?StationCd=1039',detail:'東京駅の開業は1914年。現存する駅舎の復原工事が完了した年ではない。',clue:'丸の内側の赤レンガ駅舎。大正時代に営業を始めた駅だ。'},
-    {name:'国会議事堂',event:'竣工',year:1936,emoji:'🏛️',source:'https://www.sangiin.go.jp/japanese/goiken_gositumon/faq/index.html',detail:'国会議事堂は1936年に竣工。着工年ではない。',clue:'現在の国会議事堂。昭和初期に完成した建物だ。'},
+    {name:'国会議事堂',event:'竣工',year:1936,emoji:'🏛️',source:'https://www.sangiin.go.jp/japanese/goiken_gositumon/faq/index.html',detail:'国会議事堂は1936年に竣工。',clue:'現在の国会議事堂。昭和初期に完成した建物だ。'},
     {name:'東京タワー',event:'竣工',year:1958,emoji:'🗼',source:'https://www.japantowers.jp/tokyo_tower/',detail:'東京タワーは1958年に竣工。',clue:'戦後の高度成長を象徴する赤白の電波塔だ。'},
     {name:'東京スカイツリー',event:'開業',year:2012,emoji:'🗼',source:'https://www.tokyo-skytree.jp/about/timeline/',detail:'東京スカイツリータウンのグランドオープンは2012年5月22日。',clue:'高さ634m。21世紀に開業した比較的新しい電波塔だ。'},
     {name:'東京ドーム',event:'開場',year:1988,emoji:'🏟️',source:'https://www.tokyo-dome.jp/company/history/',detail:'東京ドームは1988年3月17日に開場した。',clue:'日本初の全天候型多目的スタジアム。昭和後期に開場した。'},
     {name:'レインボーブリッジ',event:'開通',year:1993,emoji:'🌉',source:'https://www.shutoko.co.jp/activities/database/bridge/rainbow-bridge/',detail:'レインボーブリッジは1993年8月26日に開通した。',clue:'東京湾の吊橋。東京臨海副都心の開発が進んだ平成初期に開通した。'},
-    {name:'横浜赤レンガ倉庫２号館',event:'竣工',year:1911,emoji:'🧱',source:'https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/rekishi/history.html',detail:'横浜赤レンガ倉庫2号館は1911年に竣工。1号館は1913年なので混同しない。',clue:'横浜の新港ふ頭。商業施設としての再オープンよりずっと前に完成していた。'},
-    {name:'京都駅ビル（現在の４代目）',event:'開業',year:1997,emoji:'🚉',source:'https://www.kyoto-station-building.co.jp/about/',detail:'京都駅ビルは1997年9月11日にグランドオープン。駅そのものの初代開業年ではない。',clue:'原広司設計の大規模な駅ビル。平成の半ばに新しい姿になった。'},
+    {name:'横浜赤レンガ倉庫2号館',event:'竣工',year:1911,emoji:'🧱',source:'https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/rekishi/history.html',detail:'横浜赤レンガ倉庫2号館は1911年に竣工。隣の1号館は1913年。',clue:'横浜の新港ふ頭。商業施設としての再オープンよりずっと前に完成していた。'},
+    {name:'京都駅ビル（現在の4代目）',event:'開業',year:1997,emoji:'🚉',source:'https://www.kyoto-station-building.co.jp/about/',detail:'京都駅ビルは1997年9月11日にグランドオープン。駅そのものの初代開業年ではない。',clue:'原広司設計の大規模な駅ビル。平成の半ばに新しい姿になった。'},
     {name:'明石海峡大橋',event:'開通',year:1998,emoji:'🌉',source:'https://www.jb-honshi.co.jp/corp_index/technology/introduction/introduction_akashi.html',detail:'明石海峡大橋は1998年4月5日に供用開始。',clue:'神戸と淡路島を結ぶ大きな吊橋。平成の終わりよりずっと前に開通した。'},
     {name:'大阪城天守閣（現在の復興天守）',event:'完成',year:1931,emoji:'🏯',source:'https://www.city.osaka.lg.jp/toshikeikaku/page/0000594239.html',detail:'現在の大阪城天守閣は1931年に市民の寄付で再建された復興天守。豊臣期の築城年とは異なる。',clue:'豊臣秀吉が建てた初代ではなく、現在も残る鉄筋コンクリートの復興天守のこと。'},
-    {name:'通天閣（現在の２代目）',event:'完成',year:1956,emoji:'🗼',source:'https://www.city.osaka.lg.jp/toshiseibi/page/0000643945.html',detail:'現在の2代目通天閣は1956年に完成。初代の完成年ではない。',clue:'新世界のシンボル。初代が解体された後、戦後に再建された鉄塔だ。'},
-    {name:'日本橋（現在の石造アーチ橋）',event:'完成',year:1911,emoji:'🌉',source:'https://www.city.chuo.lg.jp/miryoku/imamukashi/nihonbashi.html',detail:'現在の日本橋は1911年に完成した石造アーチ橋。江戸時代の最初の橋ではない。',clue:'五街道の起点として知られる日本橋。現在の石造の橋について尋ねている。'},
+    {name:'通天閣（現在の2代目）',event:'完成',year:1956,emoji:'🗼',source:'https://www.city.osaka.lg.jp/toshiseibi/page/0000643945.html',detail:'現在の通天閣は2代目で、1956年に完成。',clue:'新世界のシンボル。初代が解体された後、戦後に再建された鉄塔だ。'},
+    {name:'日本橋（現在の石造アーチ橋）',event:'完成',year:1911,emoji:'🌉',source:'https://www.city.chuo.lg.jp/miryoku/imamukashi/nihonbashi.html',detail:'現在の日本橋は1911年に完成した石造アーチ橋。江戸時代の最初の橋ではない。',clue:'五街道の起点として知られる日本橋。いま架かっている石造りの橋のこと。'},
     {name:'東京ミッドタウン（六本木）',event:'開業',year:2007,emoji:'🏙️',source:'https://www.tokyo-midtown.com/jp/about/',detail:'東京ミッドタウンは2007年3月30日にグランドオープン。',clue:'防衛庁檜町庁舎の跡地に生まれた大型複合施設だ。'}
   ]);
+  // 会話の中での呼び方。正式な対象（現在の何代目か等）はカードに出す。
+  const LANDMARK_SAY = Object.freeze({
+    '横浜赤レンガ倉庫2号館':'横浜赤レンガ倉庫の2号館','横浜赤レンガ倉庫1号館':'横浜赤レンガ倉庫の1号館',
+    '京都駅ビル（現在の4代目）':'今の京都駅ビル','大阪城天守閣（現在の復興天守）':'今の大阪城の天守閣',
+    '通天閣（現在の2代目）':'今の通天閣','日本橋（現在の石造アーチ橋）':'今の日本橋',
+    '東京ミッドタウン（六本木）':'六本木の東京ミッドタウン','ラクーア（東京ドームシティ）':'東京ドームシティのラクーア',
+    '後楽園ゆうえんち（現在のアトラクションズ）':'後楽園ゆうえんち'
+  });
   const WAIT_VARIANTS = Object.freeze([
     {promise:'18:00',arrival:'18:21',checkin:'17:53',wait:28,delay:21},
     {promise:'18:00',arrival:'18:27',checkin:'17:55',wait:32,delay:27},
@@ -58,11 +62,11 @@
   const INTRO = Object.freeze([
     '月曜日。オフィスで真壁先輩と顔を合わせると、急にじっと見られた。',
     '月曜日。梅田が新しい買い物を見せながら、さっきから妙に得意げだ。',
-    '火曜日。新井がスマホにメーカーの商品ページを開いてきた。',
+    '火曜日。新井が、スマホの値段のところを指で隠しながら近づいてきた。',
     '火曜日。約束の時間を過ぎてカフェに駆け込むと、梨花がレシートを指でトントン叩いていた。',
-    '水曜日。久しぶりに相馬さんと会うと、昨日見返したテレビの話になった。',
+    '水曜日。久しぶりに会った相馬さんと、昔のテレビ番組の話になった。',
     '水曜日。藤野さんが送別会の贈り物を一緒に選んでほしいと言ってきた。',
-    '木曜日、圭介と街歩き。見慣れた建物を指さして、急に歴史クイズが始まった。',
+    '木曜日。圭介と街歩き。急に歴史クイズが始まった。',
     '木曜日。経理の庄司さんが、少し照れながらプレゼントの相談を持ちかけてきた。',
     '金曜日の昼。梨花から突然、梅田の買い物についてメッセージが届いた。',
     '金曜日の夕方。庄司さんが木曜に見せてくれた商品を持って、またやってきた。'
@@ -70,7 +74,7 @@
   const NEXT_DAY = Object.freeze([
     '火曜日。今度は相手の気持ちだけでなく、数字そのものも試されそう。',
     '水曜日。数字に詳しい人より、人の顔色に詳しい人が強い日かもしれない。',
-    '木曜日。休日を待つ前に、ちょっとした歴史と買い物の話が待っている。',
+    '木曜日。正確に答えるべきか、空気を読むべきか、迷う相談が待っている。',
     '金曜日。週の前半に聞いた数字を、覚えているだろうか。'
   ]);
   const fmt = n => new Intl.NumberFormat('ja-JP').format(n);
@@ -105,6 +109,10 @@
     }
     return true;
   }
+  // 商品カードには仕様だけを出す。価格の算出条件（会員割引など）は出典側の話なので外す。
+  // 商品番号と、商品名にすでに書いてあることも省く（番号は回答後の出典欄に出す）。
+  const cardDetail=(text,name)=>String(text||'').split(/[／。・]/).map(x=>x.trim())
+    .filter(x=>x&&!/価格|税込|割引|オプション|諸費用|商品番号|型番|品番|^[0-9]{6,}$/.test(x)&&!name.includes(x)).join('・');
   function informalProductName(name) {
     const value=String(name||'');
     if(/アダプタ/.test(value))return 'Appleの充電器';
@@ -140,6 +148,8 @@
     if(EQUIPMENT_CATEGORIES.has(category)||cost>30000)return 'office_equipment';
     return role==='fujino'?'farewell_gift':'spouse_gift';
   }
+  // 商品だけから、その人の相談の種類を求める（出題の抽選用）。
+  const situationOf=(product,role)=>productSituation({imageKey:product.imageKey,truth:product.price,sceneOverrides:product.sceneOverrides,productId:product.id},role);
   function productSceneVariant(q) {
     const name=q.speechName||'';
     if(q.imageKey==='paper'&&/画面拭き|ポリッシングクロス/.test(name+' '+q.item))return 'device_care';
@@ -161,94 +171,103 @@
       if(type==='office_supplies'){
         const v=q.sceneVariant;
         q.opening=v==='device_care'?'水曜日。藤野さんが共用端末の手入れ用品を選んでいる。':v==='breakroom_item'?'水曜日。藤野さんがオフィスの休憩スペース用の備品を選んでいる。':v==='event_token'?'水曜日。藤野さんが社内イベントの参加賞を選んでいる。':v==='office_trial'?'水曜日。藤野さんが職場で試す新しい文具の見積もりを見ている。':'水曜日。藤野さんが社内研修で配る備品の準備をしている。';
-        q.speech=v==='device_care'?'共用端末用の'+name+'、1点いくらくらい予算を見ておきましょう？':v==='breakroom_item'?'休憩スペース用の'+name+'、1点いくらくらいで考えましょう？':v==='office_trial'?'試しに使う'+name+'、1点いくらくらい見ておけば安心ですか？':v==='event_token'?'参加賞にする'+name+'、1個いくらくらい予算を取っておきましょう？':'研修で配る'+name+'、1ついくらくらい予算を見ておくと安心ですか？';
-        q.context=v==='device_care'?'藤野「機器の手入れ用品を揃えるんです。単価は余裕を持って見積もりたくて」':v==='breakroom_item'?'藤野「共用のものですし、人数分ではなく予備まで考えておきたいんです」':v==='office_trial'?'藤野「まず1つ使ってみてから、部署全体で導入するか決めます」':v==='event_token'?'藤野「参加者に配るので、個数を掛けても予算内に収まるか気になって」':'藤野「人数分揃えたいんです。見積もりを低く出しすぎて足りなくなると困るので……」';
-        q.hint='1点あたりの通常価格を見積もり、少し予算に余裕を持たせると安心。';
-        q.explain='実際の価格と、配布物として確保する予算は別の数字。';
+        q.speech=v==='device_care'?'共用端末用の'+name+'、1つの予算はいくらくらいでしょう？':v==='breakroom_item'?'休憩室に置く'+name+'、1つの予算はいくらくらいでしょう？':v==='office_trial'?'お試しで買う'+name+'、予算はいくらくらいでしょう？':v==='event_token'?'参加賞にする'+name+'、1つの予算はいくらくらいでしょう？':'研修で配る'+name+'、1つの予算はいくらくらいでしょう？';
+        q.context=v==='device_care'?'藤野「足りなくなると困るので、余裕を持って見積もりたいんです」':v==='breakroom_item'?'藤野「人数分だけじゃなく、予備のぶんも考えておきたいんです」':v==='office_trial'?'藤野「足りなくて買い直し、がいちばん格好悪いんですよね」':v==='event_token'?'藤野「参加者に配るので、個数を掛けても予算内に収まるか気になって」':'藤野「人数分そろえるので、低く見積もって足りなくなると困るんです……」';
+        q.slot='備品の予算';q.want='足りなくならない、少し余裕のある予算がほしかった';
         q.zone=[q.truth,Math.max(q.truth+1,Math.ceil(q.truth*1.2))];
       }else if(type==='office_equipment'){
         q.opening='水曜日。藤野さんが部署の備品・設備を導入する相談に来た。';
-        q.speech='部署で'+name+'を導入するとして、いくらくらい予算を見ておきましょう？';
-        q.context='藤野「上司に予算案を出すんです。安く見積もって足りなくなるのが一番怖くて」';
-        q.hint='予算申請では、価格を過小評価するより少し余裕を取るのが安心。';
-        q.explain='実際の調達価格と、予算確保のための数字は同じとは限らない。';
+        q.speech='部署で買う'+name+'、予算はいくらくらい見ておきましょう？';
+        q.context='藤野「上司に予算案を出すんです。足りなくなるのが一番怖くて」';
+        q.slot='設備の予算';q.want='安く見積もりすぎない予算がほしかった';
         q.zone=[q.truth,Math.max(q.truth+1,Math.ceil(q.truth*1.15))];
       }else{
         const premium=q.truth>=15000;
         q.opening=premium?'水曜日。藤野さんが退職する先輩へ、皆で贈る記念品の相談をしてきた。':'水曜日。藤野さんが送別会の贈り物を一緒に選んでほしいと言ってきた。';
         q.speech=(premium?'退職記念に皆で':'送別会で')+name+'を贈ろうと思うんです。いくらくらいに見えます？';
         q.context=premium?'藤野「皆で費用を出し合って決めたんです。重く感じさせたくないのですが……」':'藤野「相手が受け取りやすいものにしたくて。包装も迷ってるんです」';
-        q.hint='お礼の品だから、高く見えすぎると相手も気を遣うかも。';
-        q.explain='贈り物の実価格と、受け取る人に伝わる印象は別の数字。';
+        q.slot='送別会の贈り物';q.want='気を遣わせない値段に見えてほしかった';
         q.zone=[Math.round(q.truth*.65),Math.round(q.truth*.85)];
       }
     }else if(q.legacyIndex===7){
       if(type==='office_supplies'){
         const v=q.sceneVariant;
         q.opening=v==='device_care'?'木曜日。庄司さんが共用端末の手入れ用品の価格を調べている。':v==='breakroom_item'?'木曜日。庄司さんが共用スペースの備品を買い足そうとしている。':v==='office_trial'?'木曜日。庄司さんが新しい文具の試験購入について確認している。':v==='event_token'?'木曜日。庄司さんが社内イベントの参加賞を確認している。':'木曜日。庄司さんが来週の研修で使う消耗品の単価表を見ている。';
-        q.speech='この'+name+'、通常は1つ何円なのか分かりますか？';
+        q.speech='この'+name+'、1つ何円か分かりますか？';
         q.context=v==='device_care'?'庄司「共用の機器を清掃するものです。注文前に正式な単価を見たくて」':v==='breakroom_item'?'庄司「休憩室で使う備品です。買い足す前に価格を確認したいんです」':v==='office_trial'?'庄司「まず1個試し買いをします。正式な価格を確認したいんです」':v==='event_token'?'庄司「イベントの参加賞を数えています。単価を確定したいんです」':'庄司「来週の研修で必要なんです。見積書の数字を確認しておきたくて」';
-        q.hint='消耗品も正式商品名と規格を照合。通常の単品税込価格を答える。';
-        q.explain='研修用品の単価を確認するための正確な数字。';
+        q.slot='備品の単価';q.want='見積書に書ける、正確な単価がほしかった';
       }else if(type==='office_equipment'){
         q.opening='木曜日。庄司さんが部署で検討中の設備・機器の価格を確認している。';
-        q.speech='この'+name+'、メーカーの通常価格を確認したいんです。何円でしょう？';
-        q.context='庄司「会社の購入申請に出すものなので、数字は正確にしておきたいんです」';
-        q.hint='商品の規格・機種・公式の税込表示を確認。購入付帯費用は除外する。';
-        q.explain='備品・設備の申請に使う通常価格を確認。';
+        q.speech='この'+name+'、メーカーの通常価格は何円でしょう？';
+        q.context='庄司「購入申請に書くので、数字は正確にしておきたいんです」';
+        q.slot='設備の値段';q.want='申請書に書ける、正確な価格がほしかった';
       }else if(type==='household_supplies'){
         q.opening='木曜日。庄司さんが家で使う日用品の買い足しを検討している。';
         q.speech='家で使う'+name+'、通常価格はいくらか分かりますか？';
         q.context='庄司「妻に買い物を頼まれまして。家計簿の金額も確認しておきたいんです」';
-        q.hint='メーカー公式の単品税込価格を確認。家計の見積もりは翌日に考える。';
-        q.explain='日常の買い足しについての正確な価格。';
+        q.slot='日用品の値段';q.want='家計簿に書ける、正確な値段がほしかった';
       }else{
         q.opening='木曜日。庄司さんが、少し照れながら妻へのプレゼントの相談を持ちかけてきた。';
-        q.speech='妻への贈り物に'+name+'を考えています。通常価格はいくらなんでしょう？';
+        q.speech='妻への贈り物に'+name+'を考えています。値段はいくらでしょう？';
         q.context='庄司「妻が前に気にしていたものなんです。値段も知っておきたくて」';
-        q.hint='メーカー公式の通常税込価格。値下げやポイントは考えなくていい。';
-        q.explain='妻へのプレゼント候補のメーカー・ブランド通常価格。';
+        q.slot='妻へのプレゼント';q.want='渡す前に、正確な値段を知っておきたかった';
       }
       q.mode='facts';q.zone=[q.truth,q.truth];
     }else {
       if(type==='office_supplies'){
         const v=q.sceneVariant;
         q.opening=v==='device_care'?'金曜日。庄司さんが昨日の端末清掃用品の発注書を持ってきた。':v==='breakroom_item'?'金曜日。庄司さんが共用スペースの備品予算を確認している。':v==='office_trial'?'金曜日。庄司さんが試験購入する文具の申請額を確認している。':v==='event_token'?'金曜日。庄司さんがイベントの参加賞に必要な予算を確認している。':'金曜日。庄司さんが昨日の研修備品の発注見積もりを持ってきた。';
-        q.speech='昨日の'+name+'、1つあたりいくらで予算を確保したらいいと思います？';
-        q.context='庄司「正確な単価は分かったんですが、経理への申請額を少し余裕を持って組むべきか迷っていまして」';
-        q.hint='昨日の単価は会話ログに残っている。予算を低く見積もりすぎないことも大切。';
-        q.explain='価格の正確さと、発注予算の見積もりは別の判断。';
+        q.speech='昨日の'+name+'、1ついくらで申請しましょう？';
+        q.context='庄司「経理の私が言うのも何ですが、少し余裕を見ておきたいんです」';
+        q.slot='備品の予算取り';q.want='足りなくならない、少し余裕のある予算がほしかった';
         q.zone=[q.truth,Math.max(q.truth+1,Math.ceil(q.truth*1.2))];
       }else if(type==='office_equipment'){
         q.opening='金曜日。庄司さんが昨日の設備・機器の購入申請書を持ってきた。';
-        q.speech='昨日の'+name+'、購入予算にはいくらくらい計上しておくのが妥当でしょう？';
-        q.context='庄司「本体価格だけでなく、予算に少し余裕がないと稟議を出し直すことになるので」';
-        q.hint='木曜のメーカー価格はログから確認。予算額には少し余裕があると安心。';
-        q.explain='メーカー価格と、会社が確保する購入予算は区別する。';
+        q.speech='昨日の'+name+'、予算にはいくら計上しておきましょう？';
+        q.context='庄司「少し余裕がないと、稟議を出し直すことになるので」';
+        q.slot='設備の予算取り';q.want='出し直しにならない、少し余裕のある予算がほしかった';
         q.zone=[q.truth,Math.max(q.truth+1,Math.ceil(q.truth*1.15))];
       }else if(type==='household_supplies'){
         q.opening='金曜日。庄司さんが昨日の家の買い物について、予算の確認に来た。';
-        q.speech='昨日の'+name+'、週末の買い物予算にはいくらくらい見ておけば安心ですか？';
-        q.context='庄司「家計の予算を少し余裕を持って考えておきたくて。単価は昨日確認しましたよね」';
-        q.hint='木曜の価格はログにある。買い物予算を少なすぎる額にしないのが大切。';
-        q.explain='日用品の正確な価格と、家計に確保しておく予算は別。';
+        q.speech='昨日の'+name+'、買い物の予算はいくら見ておけば安心ですか？';
+        q.context='庄司「単価は昨日のとおりですが、家計には少し余裕がほしくて」';
+        q.slot='週末の買い物予算';q.want='少し余裕のある買い物予算がほしかった';
         q.zone=[q.truth,Math.max(q.truth+1,Math.ceil(q.truth*1.15))];
       }else{
         q.opening='金曜日。庄司さんが木曜に見せてくれたプレゼントの候補を持って、またやってきた。';
         q.speech='昨日の'+name+'、妻にはいくらくらいに見えると思います？';
         q.context='庄司「渡すときに、値段を気にせず喜んでもらえるかが心配でして……」';
-        q.hint='木曜日の公式価格はログから確認できる。妻が気負わず受け取れるかどうかを考えよう。';
-        q.explain='実際の価格を知っていても、相手への伝わり方は別の問題。';
+        q.slot='最後の値踏み';q.want='妻が恐縮しない値段に見えてほしかった';
         q.zone=[Math.round(q.truth*.6),Math.round(q.truth*.87)];
       }
       q.mode='social';
     }
   }
+  // 相手の本音（回答後にだけ見せる）。商品の用途で変わる3枠は applyProductScene で上書きする。
+  const WANT = Object.freeze({
+    0:'少しだけ若く見られたかった',
+    1:'値段より高そうに見えてほしかった',
+    2:'値段は正確に当ててほしかった',
+    3:'待たされた時間を、ちゃんと分かってほしかった',
+    4:'少しだけ若く見られたかった',
+    8:'値引き後の正確な値段が知りたかった',
+    9:'「え、そんなに前なの！？」と驚いてほしかった'
+  });
+  // 「549〜686円」のような半端な範囲を切りのよい数字へ広げる。正解をまたがないようにする。
+  function roundBand(q) {
+    if(q.mode!=='social'||!(q.type==='yen'||q.type==='ratio'))return q.zone;
+    const step=n=>n<100?1:Math.pow(10,Math.floor(Math.log10(n))-1);
+    const [a,b]=q.zone,t=q.truth;
+    let lo=Math.floor(a/step(a))*step(a),hi=Math.ceil(b/step(b))*step(b);
+    if(a>=t)lo=Math.max(lo,t);
+    if(b<=t)hi=Math.min(hi,t);
+    return [lo,hi];
+  }
   function upgrade(old, position, variation, opts) {
-    opts=opts||{};
     const originalPosition=ORDER.indexOf(old.i);
     const sourceScene=SCENES[originalPosition];
     if(!sourceScene)throw new Error('Unknown legacy question '+old.i);
+    const today=opts.today||DEFAULT_TODAY;
     let q = Object.assign({}, old, {
       index: position,
       dayIndex: Math.floor(position / 2),
@@ -257,67 +276,58 @@
       character: sourceScene.character,
       opening: INTRO[originalPosition],
       cardType: old.type === 'age' || old.type === 'min' ? 'none' : 'product',
-      resultDetail: old.detail || '',
-      publicDetail: old.spec || '',
-      spec: old.spec || ''
+      resultDetail: '',
+      publicDetail: '',
+      spec: '',
+      detail: '',
+      hint: '',
+      explain: '',
+      note: '',
+      want: WANT[old.i] || '',
+      thisYear: today[0]
     });
-    if(opts.productAssignments){
-      const products=opts.productAssignments;
-      const sourceId=q.legacyIndex===8?1:q.legacyIndex===11?7:q.legacyIndex;
-      const chosen=products[sourceId];
-      if(chosen){
-        const origMode=q.mode;
-        q.item=chosen.name;q.source=chosen.source;q.spec=chosen.details;
-        q.factDate=chosen.priceCheckedAt;
-        q.publicDetail=chosen.details;q.detail='';
-        q.resultDetail=chosen.details;q.emoji=chosen.emoji||'🛍️';
-        q.truth=chosen.price;q.unit='円';q.type='yen';
-        q.imageKey=chosen.imageKey;q.productId=chosen.id;
-        q.sceneOverrides=chosen.sceneOverrides||{};q.sceneVariantOverride=chosen.sceneVariant||null;
-        q.speechName=chosen.speechName&&chosen.speechName!==chosen.name?chosen.speechName:informalProductName(chosen.name);q.displayName=chosen.name;
-        if(q.legacyIndex===1)q.zone=[Math.round(chosen.price*1.12),Math.round(chosen.price*1.4)];
-        else if(q.legacyIndex===5)q.zone=[Math.round(chosen.price*.78),Math.round(chosen.price*.92)];
-        else if(q.legacyIndex===11)q.zone=[Math.round(chosen.price*.8),Math.round(chosen.price*.95)];
-        else q.zone=[chosen.price,chosen.price];
-        q.mode=[2,7,8].includes(q.legacyIndex)?'facts':'social';
-        q.explain='商品カードの正式名称・型番と、回答後に表示する出典を確認。';
-      }
+    const products=opts.productAssignments||{};
+    const chosen=products[q.legacyIndex===8?1:q.legacyIndex===11?7:q.legacyIndex];
+    if(chosen){
+      q.item=chosen.name;q.source=chosen.source;
+      q.factDate=chosen.priceCheckedAt;
+      q.publicDetail=cardDetail(chosen.details,chosen.name);
+      q.resultDetail='メーカー・ブランド公式の税込価格。';
+      q.emoji=chosen.emoji||'🛍️';
+      q.truth=chosen.price;q.unit='円';q.type='yen';
+      q.imageKey=chosen.imageKey;q.imageFits=chosen.imageFits!==false;q.productId=chosen.id;
+      q.sceneOverrides=chosen.sceneOverrides||{};q.sceneVariantOverride=chosen.sceneVariant||null;
+      q.speechName=chosen.speechName&&chosen.speechName!==chosen.name?chosen.speechName:informalProductName(chosen.name);
+      q.zone=q.legacyIndex===1?[Math.round(chosen.price*1.12),Math.round(chosen.price*1.4)]:[chosen.price,chosen.price];
+      q.mode=[2,7,8].includes(q.legacyIndex)?'facts':'social';
     }
-    // Important: content stored in .detail must never be reused by a pre-answer UI.
-    q.detail = '';
-    q.resultTitle = old.item || '';
-    q.unit = old.unit;
     if(q.legacyIndex===0) {
-      q.zone=[q.truth-3,q.truth-1];
-      q.context='真壁「昔の写真を見返してたら、同期がみんな大人の顔になってたのよ。……私もそう見える？」';
-      q.hint=''+[2005,2006,2004][variation]+'年に22歳で入社。今年の誕生日は過ぎたんだって。';
+      // 正確な年齢は会話から計算できる。そのうえで、正確に言うか、気持ちよく言うかを選ぶ。
+      const years=[21,20,22][variation];
+      q.truth=22+years;q.zone=[q.truth-3,q.truth-1];
+      q.context='真壁「大学を出て22で入社して、もう丸'+years+'年よ。同期はみんな、すっかり大人の顔になってたわ」';
       if(opts.firstPerson==='hina'){
-        const age=[27,29,30][variation];
+        const worked=[5,7,8][variation];
         q.person='hina';q.character='hina';
-        q.truth=age;q.zone=[age+1,age+3];
+        q.truth=22+worked;q.zone=[q.truth+1,q.truth+3];
         q.item='陽菜の年齢';
-        q.opening='月曜日。研修会場の前で、後輩の陽菜が新人と間違えられて困っている。';
+        q.opening='月曜日。研修会場の前で、後輩の陽菜が受講生と間違えられて困っている。';
         q.speech='さっきまで研修の講師をしてたのに、学生扱いされちゃって。私って何歳くらいに見えます？';
-        q.context='陽菜「名札まで見せたのに、受講生と間違えられたんです。なんでだろう……」';
-        q.hint='入社したのは'+[2021,2019,2018][variation]+'年。22歳で新卒入社し、2026年の誕生日はもう過ぎている。';
-        q.explain='若く言われたい人ばかりとは限らない。仕事の経験を考えて答えるのも一つ。';
+        q.context='陽菜「22で新卒入社して、もう丸'+worked+'年ですよ？ 名札まで見せたのに、受講生と間違えられたんです」';
+        q.want='少しだけ大人に見られたかった';
       }
     }
     if (q.legacyIndex === 4) {
-      const celeb = CELEBRITIES[variation];
-      q.truth = celeb.age;
-      q.zone = [celeb.age - 4,celeb.age - 2];
+      const celeb = CELEBRITIES[variation], age = ageOn(celeb.birth, today);
+      q.truth = age;
+      q.zone = [age - 4, age - 1];
       q.mode = 'social';
       q.source = celeb.source;
-      q.factDate = '2026-10-28';
+      q.factDate = today[0]+'-'+String(today[1]).padStart(2,'0')+'-'+String(today[2]).padStart(2,'0');
       q.speech = 'ねえ、私って何歳に見える？ 実は' + celeb.name + 'さんと同い年なの。';
-      q.context = '相馬「昔のドラマをまた見返したくなっちゃってね」 こちらの返事を楽しみにしている。';
-      q.hint = celeb.clue + ' ' + celeb.hint;
+      q.context = '相馬「' + celeb.memory + '」';
       q.item = '相馬さんの年齢';
-      q.publicDetail = '';
-      q.spec = '';
-      q.resultDetail = '2026年10月28日（水）時点の満年齢。' + celeb.name + 'さんの公式・人物プロフィールで確認。';
-      q.explain = '芸能人の同年代というヒントから推理。正確に答えても、少し若く答えても100点を取れる。';
+      q.resultDetail = celeb.name + 'さんは' + celeb.birth[0] + '年' + celeb.birth[1] + '月' + celeb.birth[2] + '日生まれ。';
     }
     if (q.legacyIndex === 3) {
       const w = WAIT_VARIANTS[variation];
@@ -327,82 +337,55 @@
       const toClock=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
       q.truth = actualWait;
       q.zone = [actualWait,actualWait+4];
+      q.slot = '待たせたのは何分？';
       q.speech = '私、何分待ってたと思う？';
-      q.context = '集合は' + w.promise + '、あなたの到着は' + toClock(arrival) + '。梨花のレシートに印字された注文時刻は「' + toClock(order) + '」。梨花「注文してからずっと待ってたんだけど？」';
+      q.context = '集合は' + w.promise + '、あなたの到着は' + toClock(arrival) + '。レシートの注文時刻は' + toClock(order) + '。梨花「注文してからずっと待ってたんだけど？」';
       q.delayMinutes = late;
-      q.hint = '遅刻した分数と、梨花が注文してから待った分数は違う。レシートの注文時刻から数えよう。';
-      q.resultDetail = '遅刻は' + late + '分。ドリンクの注文から数えると、梨花が待ったのは' + actualWait + '分。';
-      q.explain = '「遅刻時間」と「実際に待った時間」は必ずしも同じではない。';
+      q.resultDetail = '遅刻は' + late + '分。梨花が注文してから待っていたのは' + actualWait + '分。';
       q.cardType = 'none';
     }
     if (q.legacyIndex === 9) {
+      const pool=LANDMARKS_POOL.concat(root.N1Catalog?.newLandmarks||[]);
+      const l=pool[(opts.landmarkIndex||0)%pool.length];
       q.cardType='history';
-      q.detail='';q.spec='';
-      if(Number.isInteger(opts.landmarkIndex)){
-        const pool=LANDMARKS_POOL.concat(root.N1Catalog?.newLandmarks||[]);
-        const l=pool[opts.landmarkIndex%pool.length];
-        q.item=l.name;q.truth=l.year;q.zone=[l.year,l.year];q.emoji=l.emoji;
-        q.source=l.source;q.speech='これって何年に'+l.event+'したと思う？';
-        q.context=l.clue;
-        const era=l.year>=2019?'令和':l.year>=1989?'平成':l.year>=1926?'昭和':l.year>=1912?'大正':'明治';
-        q.hint='時代で考えると、'+era+'の出来事だよ。';
-        q.explain='完成・開通・開業など、指定した出来事の年を答える。';
-        q.resultDetail=l.detail;q.resultTitle=l.name;q.slot='街の歴史';
-        q.publicDetail='施設名と会話を手掛かりに年代を考えてみよう。';
-      }else{
-        q.publicDetail='施設名と会話を手掛かりに、竣工・開業の時代を推理してみよう。';
-        q.hint=[
-          '赤レンガ駅舎の開業は大正時代。復原工事とは別。',
-          '工期は長く完成は昭和初期。',
-          '東京オリンピックより前の高度成長期。'
-        ][variation];
-        q.resultDetail=old.detail||'回答後に史実を表示。';
-      }
+      q.item=l.name;q.truth=l.year;q.emoji=l.emoji;q.source=l.source;
+      q.mode='social';
+      q.zone=[l.year,Math.max(l.year,Math.min(l.year+15,today[0]))];
+      q.slot='街の歴史';
+      q.speech=(LANDMARK_SAY[l.name]||l.name)+'って、何年に'+l.event+'したと思う？';
+      q.context='圭介「当てなくていいよ。『え、そんなに前なの！？』って顔が見たいだけだから」';
+      q.publicDetail=l.clue;
+      q.resultDetail=l.detail;
     }
     if (q.legacyIndex === 8) {
-      const discount = opts.discountRate||[25,30,40][variation];
+      const discount = opts.discountRate, purchasePrice=opts.purchasePrice;
+      if(!Number.isSafeInteger(purchasePrice)||!discount)throw new Error('Missing Q2 purchase amount or discount');
       q.discountRate=discount;
-      const purchasePrice=opts.purchasePrice;
-      if(!Number.isSafeInteger(purchasePrice))throw new Error('Missing Q2 purchase amount');
       q.truth=Math.round(purchasePrice*(100-discount)/100);
       q.zone=[q.truth,q.truth];
-      q.context = '月曜の買い物と同じ型番の商品を、別のお店が値引きしていた。月曜の購入額は会話ログから確認できる。';
-      q.speech = '梅田さんのアレ、今' + discount + '%OFFなんだって。いくらになってると思う？';
-      q.hint = '月曜の会話ログに、梅田さんが実際に買った値段がある。店頭セールと公式通常価格は別。';
-      q.publicDetail = '同じ商品の別店舗セール（ゲーム内の架空設定）。';
-      q.spec = '割引率 ' + discount + '%OFF（元値は会話ログで確認）';
-      q.resultDetail = '月曜の購入額 ' + fmt(purchasePrice) + '円 → 架空のセール価格 ' + fmt(q.truth) + '円。';
-      q.explain = '公式価格自体が値下げされたわけではない。別店舗のセールはゲーム内の架空設定。';
-      q.cardType = 'product';
-      q.item = q.item.replace(/の別店舗価格$/, '');
+      q.speech = '梅田さんの' + q.speechName + '、今' + discount + '%OFFだって。いくらだと思う？';
+      q.context = '梨花「月曜に、いくらで買ったって言ってたっけ。……これ、本人に教えたほうがいいのかな」';
+      q.note = '別のお店のセールは、ゲームの中だけの架空の設定。';
+      q.publicDetail = '月曜の買い物と同じ商品';
+      q.resultDetail = '月曜の買い物 ' + fmt(purchasePrice) + '円の' + discount + '%引き。セールは架空の設定で、公式価格が下がったわけではありません。';
     }
-    if (q.legacyIndex === 11) {
-      q.speech = '木曜に見せたこの商品、妻にはいくらくらいに見えると思います？';
-      q.context = '庄司「木曜日の、あの商品なんですが。妻に渡すとき、値段って言わない方がいいですよね」と真剣に相談してきた。';
-      q.hint = '木曜の会話ログに実際の価格が残っている。でも庄司さんが心配しているのは、奥さんに高価すぎると思われないかということ。';
-      q.cardType = 'product';
-    }
-    if(q.legacyIndex===5) q.context='藤野さんは紙袋を何種類も手に取り、「これ、箱に入れた方がいいかな」と迷っている。';
     if (q.legacyIndex === 1) {
       q.context = '梅田「' + q.speechName + 'を買ったんだ。実物、けっこう良くない？」と満足そう。';
-      q.hint = 'この商品のメーカー公式の通常価格を基準にした買い物。梅田は「価格以上の買い物」を褒めてもらいたい。';
     }
-    q.speechName = q.speechName || informalProductName(q.item);
-    q.displayName = q.item;
     if (q.legacyIndex === 2) {
-      q.context = '新井「' + q.speechName + 'だよ。セールとかポイント還元はナシでね」';
-    }
-    if (q.legacyIndex === 8) {
-      q.speech = '梅田さんが買った' + q.speechName + '、今' + q.discountRate + '%OFFなんだって。いくらだと思う？';
-    }
-    if (q.legacyIndex === 7) {
-      q.context = '庄司「妻への贈り物に' + q.speechName + 'を考えていまして。少し予算が気になって……」';
+      q.speech = 'これ、公式の税込価格はいくらだと思います？';
+      q.context = '新井「' + q.speechName + 'です。セールとかポイント還元はナシでお願いします」';
     }
     applyProductScene(q);
     if(opts.sideScenes?.[q.legacyIndex]) {
       if(!root.N1SideQuestions)throw new Error('Incidental question bank unavailable');
       q=root.N1SideQuestions.applyToQuestion(q,opts.sideScenes[q.legacyIndex]);
     }
+    q.zone=roundBand(q);
+    // 正確な数字がそのまま一番うれしい相談。ほかの社交的な質問は「正しいけれど気まずい」になる。
+    q.double=!q.micro&&(q.legacyIndex===3||([5,11].includes(q.legacyIndex)&&q.zone[0]===q.truth));
+    // 桁を間違えても入力エラーにせず、相手の反応で返す。
+    q.min=0;q.max=99999999;
     guardPublic(q);
     return q;
   }
@@ -414,7 +397,7 @@
     for(let day=0;day<5;day++)if((opts.daySwapMask||0)&(1<<day)){
       const i=2*day;[order[i],order[i+1]]=[order[i+1],order[i]];
     }
-    const purchasePrice=opts.productAssignments?.[1]?.price ?? legacyBuild(1,legacyPicks[1],legacyPicks).truth;
+    const purchasePrice=opts.productAssignments?.[1]?.price;
     const questions=order.map((id,i)=>upgrade(legacyBuild(id,legacyPicks[id],legacyPicks),i,legacyPicks[id],{...opts,purchasePrice}));
     const pairs = [];
     for (let i = 0; i < 5; i++) pairs.push(questions.slice(2*i,2*i+2));
@@ -426,21 +409,26 @@
   function tone(q,x,grade) {
     if (x === q.truth || grade.exact) return 'exact';
     if (q.mode === 'facts' && grade.score >= 90) return 'near';
-    // A price within 1% of its true amount should not trigger an overly harsh
-    // over/under-estimate reaction even when social tact, not accuracy, was requested.
-    if (q.mode !== 'facts' && q.type === 'yen' &&
-        [1,5,11].includes(q.legacyIndex) &&
-        Math.abs(x - q.truth) <= Math.max(q.legacyIndex===1?20:1,Math.round(q.truth*(q.legacyIndex===1?.03:.01)))) return 'near';
-    if (q.mode !== 'facts' && (grade.air >= 90 || grade.success)) return 'social';
-    let delta;
-    if (q.type === 'yen') {
+    // 満点の範囲に入っていれば、必ず「うれしい」側の反応にする。
+    const inBand = x >= q.zone[0] && x <= q.zone[1];
+    if (q.micro && q.mode !== 'facts' && inBand) return 'social';
+    // 実際の値段とほぼ同じなら、高い・安いで厳しく返さない。
+    if (!q.micro && q.mode !== 'facts' && q.type === 'yen' &&
+        (Math.abs(x - q.truth) <= Math.max(q.legacyIndex===1?20:1,Math.round(q.truth*(q.legacyIndex===1?.03:.01)))||
+         (q.legacyIndex===1 && x>q.truth && x<q.zone[0]))) return 'near';
+    if (!q.micro && q.mode !== 'facts' && (grade.air >= 90 || grade.success)) return 'social';
+    if (q.type === 'yen' || q.type === 'ratio' || q.type === 'count') {
       const ratio = x / q.truth;
       if (ratio <= 0.35) return 'extremeLow';
       if (ratio >= 3.5) return 'extremeHigh';
-      return ratio < 1 ? 'low' : 'high';
+      return x < q.zone[0] ? 'low' : 'high';
     }
-    delta = x - q.truth;
-    const extreme = q.type === 'year' ? 80 : q.type === 'min' ? 30 : 15;
+    if (q.type === 'year') {
+      if (x > q.thisYear) return 'extremeHigh';
+      if (x <= q.truth - 80) return 'extremeLow';
+      return x < q.truth ? 'low' : 'high';
+    }
+    const delta = x - q.truth, extreme = q.type === 'min' ? 30 : 15;
     if (delta <= -extreme) return 'extremeLow';
     if (delta >= extreme) return 'extremeHigh';
     return delta < 0 ? 'low' : 'high';
@@ -456,11 +444,8 @@
     const t=tone(q,x,grade||{});
     const speaker=person(q);
     if(q.micro){
-      const inBand=x>=q.zone[0]&&x<=q.zone[1];
-      const first=inBand?q.good:x<q.zone[0]?q.low:q.high;
-      const second=q.mode==='facts'?'この数字で集計を進められそうです。':
-        inBand?'その数字なら話を進められそうです。':'数字の受け止め方って、難しいですね。';
-      return {kind:t,score:grade.score,exact:t==='exact',lines:lines(speaker,first,second)};
+      const v=q.lines[t]||q.lines[x<q.truth?'low':'high'];
+      return {kind:t,score:grade.score,exact:t==='exact',lines:lines(speaker,v[0],v[1])};
     }
     const names = {
       0:{
@@ -483,9 +468,8 @@
       2:{
         exact:['正解。','ちなみに僕はまだ持ってないです。買う前に値段を調べるのが趣味なので。'],
         near:['惜しい、あと少しです。','ここまで近いなら、値札を見たかどうかだけの差ですね。'],
-        social:['良い線です。','僕、物を買うより値段を調べている時間の方が長いんですよね。'],
-        low:['もっとします。','この業界、素材よりロゴの方が高い瞬間ありますから。'],
-        high:['その価格だと、さすがに別の商品が届きます。','でもメーカー名だけで考えると分かります。'],
+        low:['もっとします。','安く見られると、調べた僕まで切なくなるんですよ。'],
+        high:['そこまではしません。','期待しすぎると、値札を見たとき逆に冷めますよ。'],
         extremeLow:['それは店頭の試供品の価格ですか？','たぶん試供品もその価格ではないです。'],
         extremeHigh:['予算承認が必要な価格ですね。','……僕は買いませんよ？']
       },
@@ -500,9 +484,9 @@
       4:{
         exact:['正解！','同い年って言っただけなのに、ちゃんと分かるのね。芸能人の歴史って奥深いわ。'],
         social:['あら、少し若く見てくれたのね。','その答え、あとで写真を見るときまで覚えておくわ。'],
-        low:['若く見てくれてありがとう。','その頃のテレビ、私もう普通に見てたけどね。'],
+        low:['あら、お上手。……お上手すぎるわ。','3つ下くらいまでなら、信じてあげたのに。'],
         high:['そんなに上に見える？','テレビの再放送で時代感覚が混ざってない？'],
-        extremeLow:['その年齢だと、番組の放送をリアルタイムで見てないわ。','懐かしがってる自分の方が怖くなってきた。'],
+        extremeLow:['そこまで若いと、計算が合わないの。','懐かしがってる自分の方が怖くなってきたわ。'],
         extremeHigh:['それは私の年齢？ テレビの歴史？','どっちにしても少し長いわね。']
       },
       5:{
@@ -515,29 +499,28 @@
         extremeHigh:['そんな高級品に見えたら、逆に渡しづらいです。','領収書を同封するのも違いますよね……。']
       },
       9:{
-        exact:['正解。','やっぱり知ってた？ 僕、聞く相手を間違えた。'],
-        near:['惜しい！ ほんの少し年代が違う。','街の歴史って、数年の違いで雰囲気が変わるんだよ。'],
-        social:['良いところだね。','昔の写真、今の街と並べるとけっこう驚くんだよ。'],
-        low:['もう少し新しい時代にできたんだ。','街の見た目、リニューアルすると年代が分からなくなるよね。'],
-        high:['もう少し昔からある。','意外と、僕らが思ってるより長くここに立ってるんだ。'],
-        extremeLow:['そんなに昔だと、別の国の地図を持ってきたい。','でもその想像力は好きだな。'],
+        exact:['正解。……あれ、驚かないの？','僕、聞く相手を間違えた。'],
+        social:['残念、もっと前なんだよ！','その顔。その顔が見たかった。'],
+        low:['いや、そこまで昔じゃない。','驚かせるつもりが、こっちが驚いた。'],
+        high:['さすがに、もっと前からあるよ。','意外と、僕らが思ってるより長くここに立ってるんだ。'],
+        extremeLow:['さすがに昔すぎるって。','驚かせたいのは、僕のほうなんだけど。'],
         extremeHigh:['それ、まだ未来じゃない？','完成予定を聞いてるんじゃないからね。']
       },
       7:{
         exact:['……正解です。','経理としては完璧。夫としての相談相手としては、少々緊張しますね。'],
         near:['ほぼ正解です。','経理だと端数まで気になりますが、贈り物の相談としては十分ですね。'],
         social:['そのくらいに見えるんですね。','妻が気負わずに受け取ってくれたら、値段は二の次です。'],
-        low:['思ったより安く見えますか。','贈り物の評価は減価償却できないので、悩ましいです。'],
-        high:['そんなに高そうですか。','決裁の印鑑は誰にもお願いしていないんですが……。'],
+        low:['実際は、もう少ししますね。','贈り物は減価償却できないので、慎重に選びたいんです。'],
+        high:['そこまではしませんね。','あやうく、決裁の印鑑をもらいに行くところでした。'],
         extremeLow:['その金額だと梱包資材の見積もりかもしれません。','数字を確認したいのは職業病ですね。'],
         extremeHigh:['その場合、まず稟議書ですね。','……いや、妻への贈り物には稟議はいらないのか。']
       },
       8:{
-        exact:['正解！ あれ、計算できた？','私は梅田さんにどう伝えるか計算できてないけど。'],
+        exact:['正解！ 計算、早くない？','私はまだ、梅田さんへの伝え方が計算できてない。'],
         near:['ほとんど合ってる。','値引きの数字は細かいのに、梅田さんが落ち込むのは一瞬だろうね。'],
         social:['そのくらいになるんだ。','月曜にあんなに嬉しそうだったのに……。'],
         low:['もう少し高いみたい。','それでも梅田さんの顔を想像すると、数字って残酷。'],
-        high:['もっと安くなる。','今週、あの人だけ時間の流れが速かったと思う。'],
+        high:['もっと安くなってる。','梅田さん、聞いたら固まると思う。'],
         extremeLow:['そこまで安くなったら、逆に偽物を疑うよ。','梅田さんが買い直したら2つになっちゃうね。'],
         extremeHigh:['それは割引前より高くなってない？','セールに対する気持ちが先走ってる。']
       },
@@ -576,8 +559,8 @@
       const isSupplies=q.situationType==='office_supplies';
       const scenes={
         5:{
-          exact:['その価格なんですね。','正確な単価を知っていると、研修の準備も進めやすいです。'],
-          near:['もうほとんど正解です。','残りは見積書の端数の問題ですね。'],
+          exact:['その価格なんですね。','ぴったりすぎて、予備のぶんの言い訳が思いつきません。'],
+          near:['もう、ほとんどその値段です。','あとほんの少しだけ、余裕がほしいんですよね……。'],
           social:['そのくらいあれば安心ですね。','少しだけ予算に余裕を持てそうです。'],
           low:['それだと予算が足りなくなるかも。','追加で申請するのが一番気まずいんですよね。'],
           high:['かなり余裕を持ちますね。','上司にその理由を説明できるかな……。'],
@@ -606,7 +589,6 @@
       const arr=scenes[q.legacyIndex][t]||scenes[q.legacyIndex].low;
       let out=lines(speaker,arr[0],arr[1]);
       if(!isSupplies){
-        if(q.legacyIndex===5)out=out.concat([{speaker:'藤野',text:'新しい設備、安く見積もってから買えないのが一番怖いんです。'}]);
         if(q.legacyIndex===11&&t==='social')out=lines(speaker,'少し余裕を見て予算を組むんですね。','本体価格との差は、ちゃんと説明してから申請します。');
       }
       return {kind:t,score:grade.score,exact:t==='exact',lines:out};
@@ -628,24 +610,28 @@
     let out=lines(speaker,script[0],script[1]);
     if(q.legacyIndex===1 && t==='high' && x>q.truth*1.5)out=lines(speaker,'そこまでは高くないよ。','でも、実際より高く見えるなら悪い気はしないな。');
     if(q.legacyIndex===1 && q.item.indexOf('アダプタ')>=0 && t==='high')out=lines(speaker,'充電器にその額？','スマホの方が先にびっくりして電源落ちそう。');
-    if(q.legacyIndex===1 && q.item.indexOf('Alarmo')>=0 && t==='high')out=lines(speaker,'目覚まし時計にその値段？','その額なら、僕を会社まで起こしに来てほしい。');
-    if(q.legacyIndex===1 && q.item.indexOf('ヘッドホン')>=0 && t==='high')out=lines(speaker,'ヘッドホンにそこまで出せないよ！','イヤホンをつけたまま財布の声が聞こえてしまう。');
+    if(q.legacyIndex===1 && q.item.indexOf('Alarmo')>=0 && t==='high')out=lines(speaker,'目覚まし時計にその値段？','その額なら、起こすだけじゃなくて会社まで送ってほしい。');
+    if(q.legacyIndex===1 && q.item.indexOf('ヘッドホン')>=0 && t==='high')out=lines(speaker,'ヘッドホンにそこまで出せないよ！','財布の悲鳴までは、ノイキャンできないからね。');
     if (q.legacyIndex===3 && t==='low' && x===q.delayMinutes) {
       out=lines(speaker,'それ、あなたが遅刻した時間でしょ。','私が待ってたのは、ドリンクを注文してから。レシート見て。');
     }
     if (t==='near' && q.mode==='facts') {
       const delta=Math.abs(x-q.truth);
       if(q.type==='yen' && delta===1) {
-        if(q.legacyIndex===2) out=lines(speaker,'惜しい、1円' + (x<q.truth?'足りない':'多い') + 'です。','こういうの、答え合わせをすると気になりますよね。');
+        if(q.legacyIndex===2) out=lines(speaker,'惜しい、1円' + (x<q.truth?'足りない':'多い') + 'です。','この1円、今夜ずっと気になりますね。');
         else if(q.legacyIndex===7) out=lines(speaker,'誤差は1円ですね。','経理としては直しますが、プレゼント選びとしてはほぼ正解です。');
         else if(q.legacyIndex===8) out=lines(speaker,'あと1円！','でも梅田さんのショックは、1円も変わらないと思う。');
       }
-      if(q.type==='year' && delta===1)out=lines(speaker,'惜しい！ 1年違いだよ。','歴史の年号って、その1年が案外大事なんだよね。');
     }
     if (q.legacyIndex===1 && t==='extremeLow') {
       const noun=informalProductName(q.item);
       out=lines(speaker,'その額で'+noun+'が買えるなら、もう1つ買ってるよ。','いや、それなら自慢する前にみんなに教えてる。');
     }
+    // 割り引く前より高い答えには、必ずそこを突っ込む
+    if(q.legacyIndex===8 && x>=q.truth*100/(100-q.discountRate))out=lines(speaker,names[8].extremeHigh[0],names[8].extremeHigh[1]);
+    if(q.legacyIndex===9 && t==='extremeLow' && x<1868)out=x<1603?
+      lines(speaker,'それ、教科書の最初のほうじゃない？','驚かせたいのは、僕のほうなんだけど。'):
+      lines(speaker,'それ、まだ江戸時代だよ。','ちょんまげの人しか見に来ないって。');
     if(q.legacyIndex===8){
       const prev=(history||[]).find(r=>r&&r.legacyIndex===1);
       const extra=prev&&prev.air>=90?'月曜は買い物上手だって褒めたのに、金曜は価格差に泣いてる。':'梅田さんには、数字のことは一旦忘れてもらおう。';
@@ -653,44 +639,43 @@
     }
     return {kind:t,score:grade.score,exact:t==='exact',lines:out};
   }
+  // 一日の終わりに、その人がどうなったかを一言で返す。回答の結果で変わる。
+  const RECAP = Object.freeze({
+    makabe:{exact:'真壁先輩とは、今日はもう目が合わなかった。',good:'真壁先輩から、お菓子のお裾分けが回ってきた。',bad:'真壁先輩は、いつもより早く帰った。'},
+    hina:{exact:'陽菜は、名札の文字を大きくするらしい。',good:'陽菜の背すじが、心なしか伸びていた。',bad:'陽菜は、ジャケットの通販サイトを真剣に見ていた。'},
+    purchase:{exact:'梅田は、買い物の話をぴたりとしなくなった。',good:'梅田は、買い物の話をまだ楽しそうにしていた。',bad:'梅田は、レシートをそっと財布にしまった。'},
+    quiz:{exact:'新井に、値段仲間だと思われたらしい。',good:'新井は、もう次の商品を調べはじめている。',bad:'新井は、値段の話をまだしている。'},
+    wait:{exact:'梨花には、ケーキをおごることで話がついた。',good:'梨花には、ケーキをおごることで話がついた。',bad:'梨花からの返信が、今日は一文字だけだった。'},
+    souma:{exact:'相馬さんは「よく見てるわね」とだけ言った。',good:'相馬さんは、懐かしい番組の話をたっぷり聞かせてくれた。',bad:'相馬さんは、帰りぎわに手鏡を取り出していた。'},
+    farewell:{exact:'藤野さんは、値札をはがすのに苦労している。',good:'藤野さんは、うれしそうに包装紙を選びに行った。',bad:'藤野さんは、まだ紙袋の前で悩んでいる。'},
+    budget:{exact:'藤野さんの予算案は、ぴったりすぎて一度戻ってきた。',good:'藤野さんの予算案は、一発で通ったらしい。',bad:'藤野さんは、電卓をもう一度たたいていた。'},
+    price:{exact:'庄司さんは、無言で深くうなずいた。',good:'庄司さんは、端数だけ自分で確かめていた。',bad:'庄司さんは、同じ数字を三回確かめていた。'},
+    landmark:{exact:'圭介は、次は別の人に出題すると言っていた。',good:'圭介は、満足そうに帰っていった。',bad:'圭介は、もっと驚かせる建物を探しはじめた。'}
+  });
+  // 地の文での呼び方
+  const CALL = Object.freeze({
+    makabe:'真壁先輩',umeda:'梅田',arai:'新井',rika:'梨花',souma:'相馬さん',
+    fujino:'藤野さん',shoji:'庄司さん',keisuke:'圭介',hina:'陽菜'
+  });
+  function recapFor(q,row) {
+    if(row.timeout)return CALL[q.person]+'は、返事を待たずに行ってしまった。';
+    const set=q.micro?q.recap:RECAP[
+      q.legacyIndex===0?q.person:q.legacyIndex===1?'purchase':q.legacyIndex===2?'quiz':
+      q.legacyIndex===3?'wait':q.legacyIndex===4?'souma':q.legacyIndex===7?'price':
+      q.legacyIndex===9?'landmark':q.situationType==='farewell_gift'?'farewell':'budget'];
+    return row.exact?set.exact:row.score>=80?set.good:set.bad;
+  }
   function dayBreak(dayIndex,history,questions) {
     if(!Number.isInteger(dayIndex)||dayIndex<0||dayIndex>=4)throw new RangeError('dayIndex 0-3');
-    const pair=(history||[]).filter(r=>r.dayIndex===dayIndex);
-    if(pair.length!==2)throw new Error('Day break requires two answered questions for that day');
-    const byLegacy=id=>pair.find(row=>row.legacyIndex===id);
-    const dayScore=pair.reduce((n,r)=>n+(r.score||0),0);
-    if(questions?.some(q=>q.micro)){
-      const encounters=questions.filter(q=>q.dayIndex===dayIndex);
-      if(encounters.length!==2)throw new Error('Day has wrong number of encounters');
-      const describe=q=>{
-        if(q.micro)return q.recap;
-        if(q.legacyIndex===1)return '梅田は買い物の話をまだ楽しそうにしていた。';
-        if(q.legacyIndex===7)return '庄司さんが商品の単価を確認した。';
-        return q.slot+'について話した。';
-      };
-      return {dayIndex,day:DAYS[dayIndex],score:dayScore,
-        title:DAYS[dayIndex]+'の振り返り',
-        reflection:encounters.map(describe).join(' '),
-        nextIntro:NEXT_DAY[dayIndex],buttonLabel:'翌日へ進む'};
-    }
-    let reflect;
-    switch(dayIndex){
-      case 0:
-        reflect=byLegacy(0).exact?'月曜日の年齢クイズはピタリ。思わず相手も驚いていた。':
-          byLegacy(0).air>=90?'年齢の話題では、相手もまんざらではなさそうだった。':
-          '朝の年齢クイズは、少しだけ気まずい空気になった。';
-        reflect+=' '+(byLegacy(1).air>=90?'梅田は買い物自慢ができて満足そうだった。':'梅田は買い物の話を、まだ少し続けたそうだった。');
-        break;
-      case 1:
-        reflect='新井の価格クイズはひとまず終了。'+(byLegacy(3).exact?'梨花の待ち時間を当てても、遅刻の事実は消えなかった。':'梨花との待ち合わせには、次こそ余裕を持って来よう。');
-        break;
-      case 2:
-        reflect='相馬さんと昔のテレビの話をした。'+(byLegacy(5).situationType==='office_supplies'?'藤野さんの職場用の備品についても相談した。':byLegacy(5).situationType==='office_equipment'?'藤野さんの設備購入の予算も相談した。':'藤野さんの贈り物選びにも付き合った。')+(byLegacy(5).air>=90?'相手が必要とする金額をうまく考えられた気がする。':'金額は同じでも、使い道によって伝え方が違う。');
-        break;
-      default:
-        reflect=(pair[0].legacyIndex===9?'圭介と街の歴史の話をしてから、庄司さんの商品価格相談を受けた。':'庄司さんの商品価格相談のあと、圭介と街の歴史の話をした。')+(byLegacy(7).exact?'商品価格はぴったり当てた。明日の相談にも関係しそうだ。':'木曜日に確認した商品の価格は、会話ログに残っている。');
-    }
-    return {dayIndex,day:DAYS[dayIndex],score:dayScore,title:DAYS[dayIndex]+'の振り返り',reflection:reflect,nextIntro:NEXT_DAY[dayIndex],buttonLabel:'翌日へ進む'};
+    const encounters=questions.map((q,i)=>({q,row:history[i]})).filter(x=>x.q.dayIndex===dayIndex);
+    if(encounters.length!==2||encounters.some(x=>!x.row))throw new Error('Day break requires two answered questions for that day');
+    return {
+      dayIndex,day:DAYS[dayIndex],
+      score:encounters.reduce((n,x)=>n+x.row.score,0),
+      title:DAYS[dayIndex]+'の振り返り',
+      recaps:encounters.map(x=>({person:x.q.person,text:recapFor(x.q,x.row)})),
+      nextIntro:NEXT_DAY[dayIndex]
+    };
   }
   function epilogue(history) {
     if(!Array.isArray(history)||history.length!==10)throw new Error('Need all ten answers');
@@ -699,7 +684,11 @@
     const social=(last.air||0)>=90;
     const administrative=last.situationType==='office_supplies'||last.situationType==='office_equipment';
     const household=last.situationType==='household_supplies';
-    const linesOut=household?(
+    const linesOut=last.timeout?(
+      household||administrative?
+       [{speaker:'庄司',text:'お返事、来週でも大丈夫ですよ。'},{speaker:'庄司',text:'それまでに、こちらで電卓をたたいておきます。'}]:
+       [{speaker:'庄司',text:'お返事、来週でも大丈夫ですよ。'},{speaker:'庄司',text:'……渡すのは、今夜なんですけどね。'}]
+    ):household?(
       exact?
        [{speaker:'庄司',text:'通常価格は正解です。'},{speaker:'庄司',text:'家計の予算は、ほんの少し余裕を持つことにします。'}]:
        social?
@@ -713,7 +702,7 @@
        [{speaker:'庄司',text:'予算案、もう一度確認してみます。'},{speaker:'庄司',text:'会社の数字も、正確なだけでは済まないんですね。'}]
     ):(
       exact?
-       [{speaker:'庄司',text:'実際の数字をそこまで正確に答えられると、うれしいような、怖いような。'},{speaker:'庄司',text:'……でも妻には、値段じゃなくて気持ちを伝えます。経理の仕事は明日からにします。'}]:
+       [{speaker:'庄司',text:'実際の数字をそこまで正確に答えられると、うれしいような、怖いような。'},{speaker:'庄司',text:'……でも妻には、値段じゃなくて気持ちを伝えます。経理の仕事は、月曜からにします。'}]:
        social?
        [{speaker:'庄司',text:'それくらいに見えるなら、気負わず渡せそうですね。'},{speaker:'庄司',text:'妻には「相場より気持ちです」と言おう……それは言わない方がいいか。'}]:
        [{speaker:'庄司',text:'値段を答えるだけなのに、こんなに難しいんですね。'},{speaker:'庄司',text:'贈り物の相手に、同じ質問はしないことにします。'}]
@@ -723,7 +712,7 @@
   }
   const api=Object.freeze({
     VERSION,ORDER,DAYS,SCENES,CELEBRITIES,WAIT_VARIANTS,
-    createPlan,react,dayBreak,epilogue,guardPublic,LANDMARKS_POOL
+    createPlan,react,dayBreak,epilogue,guardPublic,ageOn,situationOf,CALL,LANDMARKS_POOL
   });
   root.N1ScenarioV04=api;
   if(typeof module!=='undefined' && module.exports)module.exports=api;

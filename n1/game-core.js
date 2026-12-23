@@ -5,7 +5,7 @@
 (function(root){
 'use strict';
 const window=root;
-const VERSION='v0.6.0-rc5', PRICE_DATE='2026-10-26';
+const VERSION='v1.0.0', PRICE_DATE='2026-10-26';
 const fmt=n=>new Intl.NumberFormat('ja-JP').format(n);
 const official=(name,price,url,emoji,detail)=>({name,price,url,emoji,detail,official:true});
 const prices={
@@ -27,7 +27,7 @@ const BRAND_STRENGTH_RANK={Apple:18,SONY:10,Nintendo:12,MUJI:5,TOYOTA:26};
 const vetted={
  cloth:{...prices.cloth,brand:'Apple'},
  adapter:{...official('Apple 20W USB-C電源アダプタ／MWVV3AM/A',2780,'https://www.apple.com/jp/shop/product/mwvv3am/a/20w-usb-c%E9%9B%BB%E6%BA%90%E3%82%A2%E3%83%80%E3%83%97%E3%82%BF','🔌','20W・USB-C／Apple公式税込価格'),brand:'Apple'},
- sony:{...official('SONY ワイヤレスヘッドホン WH-1000XM6 ブラック',59400,'https://www.sony.jp/headphone/products/WH-1000XM6/','🎧','ノイズキャンセリング・ブラック／ソニーストア税込表示価格。メーカー希望小売価格はオープン価格'),brand:'SONY'},
+ sony:{...official('SONY ワイヤレスヘッドホン WH-1000XM6 ブラック',59400,'https://www.sony.jp/headphone/products/WH-1000XM6/','🎧','ノイズキャンセリング・ブラック／ソニーストア税込表示価格。メーカー希望小売価格はオープン価格'),brand:'SONY',sceneOverrides:{shoji:'spouse_gift'}},
  alarmo:{...official('任天堂 ニンテンドーサウンドクロック Alarmo',12980,'https://store-jp.nintendo.com/item/hardware-accessory/VM_CLO_S_RAAAA','⏰','モーションセンサー搭載の目覚まし時計／任天堂公式税込価格'),brand:'Nintendo'},
  eraser:{...official('無印良品 消しゴム 黒・大／76726029',80,'https://www.muji.com/jp/ja/store/cmdty/detail/4548076726029','⬛','黒・大／商品番号76726029／無印良品公式通常税込価格。期間限定会員割引は適用しない'),brand:'MUJI'},
  mugMuji:{...official('無印良品 日常の器 マグカップ グレー／約380mL',690,'https://www.muji.com/jp/ja/store/cmdty/detail/4550583444518','☕','グレー・約380mL／商品番号83444518／無印良品公式税込単品価格。まとめ買い割引は不適用'),brand:'MUJI'},
@@ -95,7 +95,7 @@ function build(i,k,picks){
  if(i===11){put({truth:gift.price,zone:[Math.round(gift.price*.6),Math.round(gift.price*.87)],item:gift.name,emoji:gift.emoji,source:gift.url,detail:gift.detail,spec:gift.detail,speech:'木曜に見せたこれ、妻に贈ろうと思っていまして。いくらくらいに見えます？',context:'木曜の価格クイズで実際の値段は聞いたはず。庄司は「妻が高価だと恐縮するかも」と迷っている。',hint:'木曜の価格は'+fmt(gift.price)+'円。正確に言っても100点、気を遣って控えめに言っても100点を狙える。',explain:'値段を知っている人でも、質問の意図を読んで違う回答を選べる。木曜の公式価格と完全に一致。'});}
  return obj;
 }
-function dist(v,t,type,scale){if(type==='yen')return Math.abs(Math.log(Math.max(1,v)/t))/Math.log(1.25);return Math.abs(v-t)/Math.max(1,scale||({age:2,min:5,year:10}[type]||1))}
+function dist(v,t,type,scale){if(type==='yen'||type==='ratio')return Math.abs(Math.log(Math.max(1,v)/t))/Math.log(1.25);return Math.abs(v-t)/Math.max(1,scale||({age:2,min:5,year:10}[type]||1))}
 function score(x,q){
  const d=dist(x,q.truth,q.type,q.scale),precision=d<=.04?95:d<=.15?85:d<=.5?65:d<=1?40:0;
  if(q.mode==='facts'){
@@ -103,12 +103,21 @@ function score(x,q){
   return {score:Math.max(0,Math.min(99,Math.round(100-d*22))),air:0,exact:false,near:d<=.5,success:false};
  }
  const gap=x<q.zone[0]?dist(x,q.zone[0],q.type,q.scale):x>q.zone[1]?dist(x,q.zone[1],q.type,q.scale):0;
- const air=Math.max(0,Math.round(100-gap*40));
- if(x===q.truth)return {score:100,air,exact:true,near:true,success:air>=90};
  const inZone=x>=q.zone[0]&&x<=q.zone[1];
+ // 満点の範囲を外れているのに、丸めで100にならないようにする。
+ const air=inZone?100:Math.min(99,Math.max(0,Math.round(100-gap*40)));
+ if(x===q.truth)return {score:100,air,exact:true,near:true,success:!!q.double};
  return {score:inZone?100:Math.min(99,Math.max(air,precision)),air,exact:false,near:d<=.5,success:inZone};
 }
-function createRound(round,recent,recentCategories){
+// 最初の1週間は全員同じ10問になる。狙いが一番伝わる問題だけで組む。
+// 8問は「ピタリでも空気でも100点」、残り2問（庄司さんの値段確認・セール計算）は正確さが求められる。
+const FIRST_WEEK=Object.freeze({
+ picks:{0:0,3:0,4:2},            // 真壁先輩43歳／待ち時間28分／久本雅美さんと同い年
+ products:{buy:'sony-wh1000xm6',present:'nintendo-alarmo'},
+ side:{2:['P20',0],5:['P21',2],9:['P22',0]}, // 初代iPadの重さ／もののけ姫／東京タワー
+ options:{daySwapMask:2,firstPerson:'makabe',discountRate:40,arrivalDelta:0,orderDelta:0}
+});
+function createRound(round,recent,recentCategories,today){
  let picks;
  // Mix the complete round number into each independent question variant.
  // The former (round + position) % 3 schedule repeated only 9 overall layouts.
@@ -140,7 +149,16 @@ function createRound(round,recent,recentCategories){
  }
  if(!choose(0,new Set()))throw new Error('Cannot generate distinct products');
  picks[8]=picks[1];picks[11]=picks[7];
- const chosen=window.N1Catalog.chooseSlots(productCatalog,round,recent,recentCategories);
+ // 庄司さんの相談は「妻へのプレゼント」が本筋。3回に2回は、贈り物になる商品から選ぶ。
+ const giftOnly=round%3!==0,isGift=p=>window.N1ScenarioV04.situationOf(p,'shoji')==='spouse_gift';
+ const products=productCatalog.map(p=>giftOnly&&p.questionRoles.includes('present')&&!isGift(p)?
+   {...p,questionRoles:p.questionRoles.filter(role=>role!=='present')}:p);
+ const chosen=window.N1Catalog.chooseSlots(products,round,recent,recentCategories);
+ const first=round===1?FIRST_WEEK:null;
+ if(first){
+   for(const role of Object.keys(first.products))chosen[role]=productCatalog.find(p=>p.id===first.products[role]);
+   Object.assign(picks,first.picks);
+ }
  const assignments={1:chosen.buy,2:chosen.fact,5:chosen.gift,7:chosen.present};
  // Keep one or two classic side encounters each run. This also ensures
  // existing building, celebrity, waiting-time, gift and product questions survive.
@@ -157,17 +175,20 @@ function createRound(round,recent,recentCategories){
  const fallback={0:round%3===0?'hina':'makabe',2:'arai',3:'rika',4:'souma',5:'fujino',9:'keisuke'};
  const actor=(id,scenes)=>scenes[id]?.person||fallback[id];
  let sideScenes=null,accepted=false;
- for(let retry=0;retry<24;retry++){
+ for(let retry=0;retry<200;retry++){
    const seed=((Math.imul(round,0x41c64e6d)^(round>>>3))+Math.imul(retry,0x9e3779b9))>>>0;
    const candidate=window.N1SideQuestions.draw(seed);
    for(const oldId of retainedClassics)delete candidate[oldId];
    const clear=actor(0,candidate)!=='umeda'&&
      actor(2,candidate)!==actor(3,candidate)&&
      actor(4,candidate)!==actor(5,candidate)&&
-     actor(9,candidate)!=='shoji';
+     actor(9,candidate)!=='shoji'&&
+     // 「ピタリだけが満点」の問題が続きすぎないよう、値段クイズと在庫確認は同じ週に出さない
+     !(retainedClassics.has(2)&&Object.values(candidate).some(scene=>scene.theme==='I15'));
    if(clear){sideScenes=candidate;accepted=true;break;}
  }
  if(!accepted)throw new Error('Could not generate distinct day participants');
+ if(first)sideScenes=Object.fromEntries(Object.entries(first.side).map(([id,[theme,v]])=>[id,window.N1SideQuestions.pick(theme,v)]));
  const options={
   productAssignments:assignments,
   sideScenes,
@@ -176,13 +197,17 @@ function createRound(round,recent,recentCategories){
   discountRate:[10,15,20,25,30,35,40][(Math.imul(round,13)>>>0)%7],
   arrivalDelta:(round*7)%11-5,
   orderDelta:(round*13)%9-4,
-  landmarkIndex:(Math.imul(round,7)>>>0)%(window.N1ScenarioV04.LANDMARKS_POOL.length+window.N1Catalog.newLandmarks.length)
+  landmarkIndex:(Math.imul(round,7)>>>0)%(window.N1ScenarioV04.LANDMARKS_POOL.length+window.N1Catalog.newLandmarks.length),
+  ...(first?first.options:{}),
+  today
  };
  const plan=window.N1ScenarioV04.createPlan(build,picks,options);
  return {round,picks,options,plan,chosen};
 }
 
-const API=Object.freeze({VERSION,PRICE_DATE,productCatalog,build,dist,score,createRound});
+// 途中で閉じても、保存しておいた条件から同じ10問を組み立て直せる。
+function restorePlan(picks,options){return window.N1ScenarioV04.createPlan(build,picks,options)}
+const API=Object.freeze({VERSION,PRICE_DATE,FIRST_WEEK,productCatalog,build,dist,score,createRound,restorePlan});
 root.N1Core=API;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
