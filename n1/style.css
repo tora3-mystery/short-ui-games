@@ -40,18 +40,47 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .stack{display:grid;gap:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-/* はじめ */
+/* 題名 */
 .intro{display:grid;gap:18px;padding-top:12px}
 .kicker{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--aqua)}
 .title{font-size:clamp(35px,10.4vw,58px);line-height:1.2;letter-spacing:-.03em;font-weight:900}
 .title em{color:var(--yellow);font-style:normal}
-.lead{font-size:16px;font-weight:700;line-height:1.75}
-.art{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 12px;border-radius:22px;background:linear-gradient(130deg,#3a2c4e,#243c4e);box-shadow:inset 0 0 0 1px #ffffff1e}
-.art b{font-size:clamp(46px,14vw,78px);line-height:1;font-weight:900;color:var(--yellow);transform:rotate(-6deg)}
-.art span{border:2px solid #fff8;border-radius:22px;padding:9px 13px;font-weight:800;font-size:15px;line-height:1.6;transform:rotate(4deg);background:#fff1}
-.how{display:grid;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;font-size:14px}
-.how li{display:grid;grid-template-columns:auto 1fr;gap:10px}
-.how b{color:var(--yellow)}
+.key{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.key .face{width:clamp(132px,40vw,210px);height:clamp(132px,40vw,210px);border-radius:28px;border-width:4px}
+.key .bubble:before{left:auto;right:-9px;top:50%;margin-top:-7px;border:solid transparent;border-width:7px 0 7px 10px;border-left-color:var(--paper)}
+.mind{margin-top:16px;font-size:14.5px;font-weight:700;line-height:1.7;color:var(--sub)}
+
+/* あらすじ：3コマとボタンを1画面に */
+.app.telling{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:12px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.tales{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:clamp(8px,2vh,22px)}
+.tales section{flex:none}
+.tales section:first-child{flex:1 0 auto;max-height:290px;display:flex;flex-direction:column;margin-top:auto} /* 余った高さは1コマ目の絵に使う */
+.tales section:last-child{margin-bottom:auto}
+.tell{font-size:16px;font-weight:800;line-height:1.6}
+.koma{display:grid;grid-template-columns:repeat(3,1fr);flex:1;min-height:88px;margin-bottom:9px;border:3px solid var(--paper);border-radius:16px;overflow:hidden;background:var(--paper)}
+.koma div{position:relative;min-height:0;overflow:hidden;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%);margin-left:-5px;margin-right:-5px}
+.koma div:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 13px) 100%,0 100%);margin-left:0}
+.koma div:last-child{clip-path:polygon(13px 0,100% 0,100% 100%,0 100%);margin-right:0}
+.koma img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.koma span{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);white-space:nowrap;background:var(--paper);color:var(--paper-ink);border-radius:10px;padding:3px 8px;font-size:12px;font-weight:900;line-height:1.35;text-align:center}
+.demo{display:grid;gap:8px;margin-top:8px}
+.demo .face{width:58px;height:58px;border-radius:15px}
+.demo .bubble{font-size:16px;line-height:1.45;padding:8px 13px}
+.demo .bubble small{display:block;font-size:12px;font-weight:700;color:#7b6a55}
+.demo .two{gap:8px}
+.ans{border-radius:14px;padding:8px 11px 9px;border:1px solid;line-height:1.5}
+.ans .h{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;white-space:nowrap}
+.ans .h b{font-size:19px;line-height:1.2;font-weight:900}
+.ans .h small{font-size:11px}
+.ans .s{font-size:17px;font-weight:900}
+.ans .r{margin-top:3px}
+.ans .r span{display:inline-block;background:var(--paper);color:var(--paper-ink);border-radius:9px;padding:2px 9px;font-size:13px;font-weight:800}
+.ans.exact{background:linear-gradient(120deg,#5b4720,#2b2a3a);border-color:#a98642}
+.ans.exact .h b{color:var(--yellow)}
+.ans.air{background:linear-gradient(120deg,#5a2b45,#2b2a3e);border-color:#a5516f}
+.ans.air .h b{color:#ffa9bf}
+.telling .stack{gap:10px}
+.back{align-self:center;background:none;border:0;padding:4px 14px;min-height:30px;font-size:13px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 .fine{font-size:12px;line-height:1.7;color:var(--sub)}
 
 /* 上部の進み具合 */
@@ -218,6 +247,7 @@ details.src p{padding:2px 0 6px;overflow-wrap:anywhere}
 @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
 @keyframes rise{from{transform:translateY(9px);opacity:0}to{transform:none;opacity:1}}
 .rise{animation:rise .34s both}
+.rise.k2{animation-delay:.5s}.rise.k3{animation-delay:.9s}.rise.k4{animation-delay:1.25s}.rise.k5{animation-delay:1.7s}
 .rise.d1{animation-delay:.16s}.rise.d2{animation-delay:.42s}.rise.d3{animation-delay:.68s}.rise.d4{animation-delay:.94s}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
@@ -244,6 +274,31 @@ details.src p{padding:2px 0 6px;overflow-wrap:anywhere}
   .goods .pic{width:54px;height:40px}
   .goods .icon{width:44px;height:40px;font-size:24px}
   .goods .n{font-size:13px}
+}
+@media(max-height:650px){
+  .app.telling{gap:9px}
+  .koma{margin-bottom:6px;border-width:2px}
+  .koma span{bottom:4px;padding:2px 7px;font-size:11.5px;line-height:1.25}
+  .tell{font-size:15px;line-height:1.5}
+  .demo{gap:6px;margin-top:5px}
+  .demo .face{width:48px;height:48px;border-radius:13px}
+  .demo .bubble{font-size:15px;line-height:1.35;padding:6px 12px}
+  .ans{padding:5px 10px 7px;line-height:1.4}
+  .ans .s{font-size:15.5px}
+  .ans .r span{font-size:12px;padding:1px 8px}
+  .telling .btn{min-height:46px;padding:5px 14px;font-size:16px}
+  .telling .btn.sub{min-height:42px;font-size:14.5px}
+  .back{min-height:22px;padding:0 14px;font-size:12px}
+}
+@media(max-height:480px){
+  .telling .stack{grid-template-columns:1fr 1fr}
+  .koma span br{display:none}
+}
+@media(max-width:340px){
+  .tell{font-size:13.5px}
+  .ans{padding-left:8px;padding-right:8px}
+  .ans .h{font-size:11.5px}
+  .ans .h b{font-size:17px}
 }
 /* 広い画面 */
 @media(min-width:700px){

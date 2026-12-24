@@ -23,6 +23,7 @@ async function open(width, height, { mobile = true, query = '', init } = {}) {
   await page.goto(URL_ + query, { waitUntil: 'load' });
   return page;
 }
+const begin = async (page, mode = '#begin') => { await page.click('#start'); await page.click(mode); };
 const type = async (page, n) => { for (const d of String(n)) await page.click(`#pad [data-key="${d}"]`); await page.click('#pad [data-key="go"]'); };
 const question = page => page.evaluate(() => { const g = N1App.state().game, q = g.plan.questions[g.i]; return { truth: q.truth, zone: q.zone, speech: q.speech }; });
 // 回答画面が1画面に収まり、キーが押せる大きさかを測る
@@ -62,8 +63,14 @@ async function week(page, pick, hook) {
 for (const [w, h, mobile] of [[320, 568, true], [360, 640, true], [375, 553, true], [390, 664, true], [412, 780, true], [768, 1024, true], [1280, 800, false]]) {
   const page = await open(w, h, { mobile }); const asks = [];
   const start = await page.evaluate(() => { const b = document.getElementById('start').getBoundingClientRect(); return { bottom: b.bottom, view: innerHeight, wide: document.documentElement.scrollWidth - innerWidth }; });
-  ok(`${w}×${h} はじめるボタンが最初から見える`, start.bottom <= start.view && start.wide <= 0, JSON.stringify(start));
-  await page.click('#start');
+  ok(`${w}×${h} スタートが最初から見える`, start.bottom <= start.view && start.wide <= 0, JSON.stringify(start));
+  await page.click('#start'); await page.waitForTimeout(2200);
+  const tale = await page.evaluate(() => {
+    const t = document.querySelector('.tales'), bottom = Math.max(...['begin', 'hard'].map(id => document.getElementById(id).getBoundingClientRect().bottom));
+    return { below: Math.round(bottom - innerHeight), hidden: t.scrollHeight - t.clientHeight, picture: Math.round(document.querySelector('.koma').getBoundingClientRect().height), wide: document.documentElement.scrollWidth - innerWidth, broken: [...document.images].filter(i => !i.naturalWidth).length };
+  });
+  ok(`${w}×${h} あらすじと2つのボタンが1画面に収まる`, tale.below <= 0 && tale.hidden <= 0 && tale.picture >= 88 && tale.wide <= 0 && !tale.broken, JSON.stringify(tale));
+  await page.click('#begin');
   await week(page, (q, i) => i % 2 ? q.truth : q.zone[1], async () => asks.push(await measureAsk(page)));
   ok(`${w}×${h} 回答画面が1画面に収まる（10問）`, asks.every(a => a.below <= 0 && a.wide <= 0 && a.key >= 40 && !a.broken.length), JSON.stringify(asks.filter(a => a.below > 0 || a.wide > 0 || a.key < 40 || a.broken.length)));
   const end = await page.evaluate(() => ({ card: Math.round(document.querySelector('.card').getBoundingClientRect().height), wide: document.documentElement.scrollWidth - innerWidth }));
@@ -74,24 +81,34 @@ for (const [w, h, mobile] of [[320, 568, true], [360, 640, true], [375, 553, tru
 /* 2. 時間切れ・タイマー */
 {
   const page = await open(390, 664);
-  await page.click('#quick'); await page.click('#listen');
+  await begin(page, '#hard'); await page.click('#listen');
   const first = parseFloat(await page.textContent('#clock b'));
-  ok('15秒モードは15秒から始まる', first <= 15 && first > 13.5, String(first));
+  ok('ハードモードは15秒から始まる', first <= 15 && first > 13.5, String(first));
   await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 16000; });
   await page.waitForSelector('#next');
   const text = await page.innerText('.result');
   ok('時間切れは0点で、次へ進める', /時間切れ/.test(text) && /\b0点/.test(text.replace(/\n/g, '')), text.slice(0, 80));
   await page.context().close();
 }
+{
+  const page = await open(390, 664);
+  await begin(page, '#hard'); await week(page, q => q.truth);
+  ok('ハードモードの成績には、そう書いてある', /ハードモード/.test(await page.innerText('.card')) && /ハードモード/.test(await page.evaluate(() => N1App.shareText())));
+  await page.click('#switch');
+  ok('成績画面から、もう片方の速さで続けられる', (await page.evaluate(() => N1App.state().game.limit)) === 30000);
+  await page.context().close();
+}
 
 /* 3. 途中で閉じても、同じ問題から再開できる */
 {
   const page = await open(390, 664);
-  await page.click('#start');
+  await begin(page);
   for (let i = 0; i < 3; i++) { await page.click('#listen'); await type(page, 30 + i); await page.click('#next'); if (i % 2) await page.click('#tomorrow'); }
   const before = await question(page);
   await page.reload({ waitUntil: 'load' });
   ok('再読み込みすると「続きから」が出る', await page.isVisible('#resume'));
+  await page.click('#start'); await page.click('#back');
+  ok('あらすじを開いて題名にもどっても、続きは消えない', await page.isVisible('#resume'));
   await page.click('#resume');
   const after = await page.evaluate(() => { const g = N1App.state().game; return { n: g.results.length, speech: g.plan.questions[g.i].speech, truth: g.plan.questions[g.i].truth, week: g.week }; });
   ok('回答済みの3問を保ったまま、4問目に戻る', after.n === 3 && after.week === 1 && after.speech === before.speech && after.truth === before.truth, JSON.stringify(after));
@@ -104,8 +121,7 @@ for (const [w, h, mobile] of [[320, 568, true], [360, 640, true], [375, 553, tru
 /* 4. キーボードと入力の端の動き */
 {
   const page = await open(1280, 800, { mobile: false });
-  await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector('#listen');
-  await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector('#pad');
+  for (const next of ['#begin', '#listen', '#pad']) { await page.waitForTimeout(550); await page.keyboard.press('Enter'); await page.waitForSelector(next); }
   await page.keyboard.press('Enter');
   ok('何も入れずに答えても、進まない', await page.isVisible('#pad'));
   await page.keyboard.type('4x2');
@@ -124,7 +140,7 @@ for (const [w, h, mobile] of [[320, 568, true], [360, 640, true], [375, 553, tru
 /* 5. 会話ログ・参考写真・共有 */
 {
   const page = await open(390, 664);
-  await page.click('#start'); await page.click('#listen'); await type(page, 52); await page.click('#next');
+  await begin(page); await page.click('#listen'); await type(page, 52); await page.click('#next');
   await page.click('#log');
   ok('会話ログに、前の答えと実際の数字が残る', /43歳/.test(await page.innerText('.sheet')) && /52歳/.test(await page.innerText('.sheet')));
   await page.click('#close'); await page.click('#listen'); await page.click('[data-photo]');
@@ -156,7 +172,7 @@ for (const [name, init] of [
   ['保存データの中身がおかしくても遊べる', () => { localStorage.setItem('n1_v1', '{"save":{"version":"v1.0.0","results":[{}],"picks":null,"options":{}},"products":5,"weeks":"x"}'); }]
 ]) {
   const page = await open(390, 664, { init });
-  await page.click('#start'); await page.click('#listen'); await type(page, 40);
+  await begin(page); await page.click('#listen'); await type(page, 40);
   ok(name, await page.isVisible('#next'));
   await page.context().close();
 }
@@ -164,7 +180,7 @@ for (const [name, init] of [
 /* 7. 全種類の質問を、小さい画面で実際に表示する */
 if (sweep) for (const [w, h] of [[320, 568], [375, 553], [390, 664]]) {
   const page = await open(w, h), bad = [], scroll = [];
-  await page.click('#start'); await page.click('#listen'); await type(page, 40); await page.waitForSelector('#next');
+  await begin(page); await page.click('#listen'); await type(page, 40); await page.waitForSelector('#next');
   const total = await page.evaluate(() => {
     const seen = new Map(); let ids = [], kinds = [];
     for (let n = 1; n <= 1500; n++) {

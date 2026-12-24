@@ -368,7 +368,7 @@
       q.zone=[Math.round(purchasePrice*.97),Math.round(purchasePrice*1.3)];
       q.opening = '金曜日。梨花から「梅田さんの' + q.speechName + '、別のお店で' + discount + '%OFFだって。本人には内緒ね」とメッセージが届いた。そこへ、梅田がやってきた。';
       q.speech = '月曜に買った' + q.speechName + '、今いくらくらいで売ってると思う？';
-      q.context = '別のお店で' + discount + '%OFFになったことを、梅田はまだ知らない。梅田「買ってよかったなあって、毎日思ってるんだよね」';
+      q.context = '別のお店で' + discount + '%OFFなのを、梅田はまだ知らない。梅田「毎日、買ってよかったって思うんだよね」';
       q.note = '別のお店のセールは、ゲームの中だけの架空の設定。';
       q.publicDetail = '月曜の買い物と同じ商品';
       q.resultDetail = '梅田が月曜に払った' + fmt(purchasePrice) + '円の' + discount + '%引き。セールは架空の設定で、公式価格が下がったわけではありません。';
