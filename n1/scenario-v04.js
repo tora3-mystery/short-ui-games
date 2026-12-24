@@ -21,11 +21,11 @@
     {id:'fri_final',legacyIndex:11,character:'shoji',day:4}
   ]);
   // 年齢は固定しない（仲間由紀恵さんは2026年10月30日に47歳になり、固定の46歳は誤りになった）。
-  // 生年月日から、遊んだ日の満年齢を計算する。生年は回答前に出さない。
+  // 生年月日から、遊んだ日の満年齢を計算する。生年も、逆算できる西暦も、回答前には出さない。
   const CELEBRITIES = Object.freeze([
-    {name:'大久保佳代子',birth:[1971,5,12],source:'https://www.p-jinriki.com/sp/talent/oasiz/',memory:'『めちゃイケ』が始まった1996年は、ふたりともまだ二十代だったわ'},
-    {name:'仲間由紀恵',birth:[1979,10,30],source:'https://ogipro.com/talent/nakama/',memory:'『TRICK』が始まった2000年は、ふたりともまだ二十歳だったわ'},
-    {name:'久本雅美',birth:[1958,7,9],source:'https://www.talent-databank.co.jp/search/profile/2000041015',memory:'WAHAHA本舗ができた1984年は、ふたりともまだ二十代だったわ'}
+    {name:'大久保佳代子',birth:[1971,5,12],source:'https://www.p-jinriki.com/sp/talent/oasiz/',memory:'『めちゃイケ』が始まったころは、ふたりともまだ二十代だったのよ'},
+    {name:'仲間由紀恵',birth:[1979,10,30],source:'https://ogipro.com/talent/nakama/',memory:'『TRICK』が始まったころは、ふたりともまだ二十歳だったのよ'},
+    {name:'久本雅美',birth:[1958,7,9],source:'https://www.talent-databank.co.jp/search/profile/2000041015',memory:'『オレたちひょうきん族』が始まったころは、ふたりともまだ二十代だったのよ'}
   ]);
   const DEFAULT_TODAY = Object.freeze([2026,12,24]);
   const ageOn = (birth,today) => today[0]-birth[0]-((today[1]<birth[1]||(today[1]===birth[1]&&today[2]<birth[2]))?1:0);
@@ -63,7 +63,7 @@
     '月曜日。オフィスで真壁先輩と顔を合わせると、急にじっと見られた。',
     '月曜日。梅田が新しい買い物を見せながら、さっきから妙に得意げだ。',
     '火曜日。新井が、スマホの値段のところを指で隠しながら近づいてきた。',
-    '火曜日。約束の時間を過ぎてカフェに駆け込むと、梨花がレシートを指でトントン叩いていた。',
+    '火曜日。カフェに駆け込むと、梨花が空のグラスを指でトントン叩いていた。',
     '水曜日。久しぶりに会った相馬さんと、昔のテレビ番組の話になった。',
     '水曜日。藤野さんが送別会の贈り物を一緒に選んでほしいと言ってきた。',
     '木曜日。圭介と街歩き。急に歴史クイズが始まった。',
@@ -72,7 +72,7 @@
     '金曜日の夕方。庄司さんが木曜に見せてくれた商品を持って、またやってきた。'
   ]);
   const NEXT_DAY = Object.freeze([
-    '火曜日。今度は相手の気持ちだけでなく、数字そのものも試されそう。',
+    '火曜日。同じ数字でも、言う相手が変われば、正解も変わるらしい。',
     '水曜日。数字に詳しい人より、人の顔色に詳しい人が強い日かもしれない。',
     '木曜日。正確に答えるべきか、空気を読むべきか、迷う相談が待っている。',
     '金曜日。週の前半に聞いた数字を、覚えているだろうか。'
@@ -245,11 +245,11 @@
   }
   // 相手の本音（回答後にだけ見せる）。商品の用途で変わる3枠は applyProductScene で上書きする。
   const WANT = Object.freeze({
-    0:'少しだけ若く見られたかった',
+    0:'お世辞だとばれない程度に、若く見られたかった',
     1:'値段より高そうに見えてほしかった',
     2:'値段は正確に当ててほしかった',
-    3:'待たされた時間を、ちゃんと分かってほしかった',
-    4:'少しだけ若く見られたかった',
+    3:'待たされた時間を、短く見積もってほしくなかった',
+    4:'お世辞だとばれない程度に、若く見られたかった',
     8:'値引き後の正確な値段が知りたかった',
     9:'「え、そんなに前なの！？」と驚いてほしかった'
   });
@@ -302,25 +302,24 @@
       q.mode=[2,7,8].includes(q.legacyIndex)?'facts':'social';
     }
     if(q.legacyIndex===0) {
-      // 正確な年齢は会話から計算できる。そのうえで、正確に言うか、気持ちよく言うかを選ぶ。
-      const years=[21,20,22][variation];
-      q.truth=22+years;q.zone=[q.truth-3,q.truth-1];
-      q.context='真壁「大学を出て22で入社して、もう丸'+years+'年よ。同期はみんな、すっかり大人の顔になってたわ」';
+      // 手がかりは世代の話まで。足し算で年齢が出る数字は書かない。分からないぶん、満点の範囲を広く取る。
+      q.truth=[43,42,44][variation];q.zone=[q.truth-8,q.truth-1];q.scale=3;
+      q.context='真壁「新人のころは、先輩のポケベルの話に引いてたの。今じゃ私が、ガラケーの話で引かれる側よ」';
       if(opts.firstPerson==='hina'){
-        const worked=[5,7,8][variation];
         q.person='hina';q.character='hina';
-        q.truth=22+worked;q.zone=[q.truth+1,q.truth+3];
+        q.truth=[27,29,30][variation];q.zone=[q.truth+1,q.truth+6];
         q.item='陽菜の年齢';
         q.opening='月曜日。研修会場の前で、後輩の陽菜が受講生と間違えられて困っている。';
         q.speech='さっきまで研修の講師をしてたのに、学生扱いされちゃって。私って何歳くらいに見えます？';
-        q.context='陽菜「22で新卒入社して、もう丸'+worked+'年ですよ？ 名札まで見せたのに、受講生と間違えられたんです」';
+        q.context='陽菜「もう後輩が3人もいるんですよ？ 名札まで見せたのに、受講生と間違えられたんです」';
         q.want='少しだけ大人に見られたかった';
       }
     }
     if (q.legacyIndex === 4) {
       const celeb = CELEBRITIES[variation], age = ageOn(celeb.birth, today);
       q.truth = age;
-      q.zone = [age - 4, age - 1];
+      q.zone = [age - 8, age - 1];
+      q.scale = 3;
       q.mode = 'social';
       q.source = celeb.source;
       q.factDate = today[0]+'-'+String(today[1]).padStart(2,'0')+'-'+String(today[2]).padStart(2,'0');
@@ -334,14 +333,15 @@
       const arrival=localeTimeMinutes(w.arrival)+(opts.arrivalDelta||0);
       const order=localeTimeMinutes(w.checkin)+(opts.orderDelta||0);
       const actualWait=arrival-order, late=arrival-localeTimeMinutes(w.promise);
-      const toClock=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
       q.truth = actualWait;
-      q.zone = [actualWait,actualWait+4];
+      // どれだけ早く来ていたかは書かない。遅刻した分数より長いはず、と気づけるかを見る。
+      q.zone = [actualWait,Math.round(actualWait*1.6)];
+      q.scale = 6;
       q.slot = '待たせたのは何分？';
       q.speech = '私、何分待ってたと思う？';
-      q.context = '集合は' + w.promise + '、あなたの到着は' + toClock(arrival) + '。レシートの注文時刻は' + toClock(order) + '。梨花「注文してからずっと待ってたんだけど？」';
+      q.context = 'あなたの遅刻は' + late + '分。グラスの氷は、もう全部とけている。梨花「早めに来て、席まで取っておいたんだけど？」';
       q.delayMinutes = late;
-      q.resultDetail = '遅刻は' + late + '分。梨花が注文してから待っていたのは' + actualWait + '分。';
+      q.resultDetail = 'あなたの遅刻は' + late + '分。梨花は' + (actualWait-late) + '分早く来ていたので、待っていたのは' + actualWait + '分。';
       q.cardType = 'none';
     }
     if (q.legacyIndex === 9) {
@@ -429,7 +429,7 @@
       return x < q.truth ? 'low' : 'high';
     }
     const delta = x - q.truth, extreme = q.type === 'min' ? 30 : 15;
-    if (delta <= -extreme) return 'extremeLow';
+    if (q.type === 'min' ? x <= q.truth * .4 : delta <= -extreme) return 'extremeLow';
     if (delta >= extreme) return 'extremeHigh';
     return delta < 0 ? 'low' : 'high';
   }
@@ -475,8 +475,8 @@
       },
       3:{
         exact:['正解。待ったのは'+fmt(q.truth)+'分。','正解を当ててほしくて聞いてるわけじゃないんだけど？'],
-        social:['そう。ちゃんと待ってた時間を分かってるんだ。','それなら次は時間にも分かってもらってほしいな。'],
-        low:['もっと待ってたよ。','時計だけじゃなくて、レシートの時間も見て。'],
+        social:['……うん。ちゃんと分かってるんだ。','じゃあ、ケーキで手を打ってあげる。'],
+        low:['もっと待ってたよ。','氷がとけるのって、けっこう時間かかるんだからね。'],
         high:['ちょっと盛りすぎ。','そんなに待ってたら、先にメニュー全部食べてるわ。'],
         extremeLow:['その時間で済んでたら、まだ笑ってた。','あ、今も笑ってはいる。笑顔の種類が違うけど。'],
         extremeHigh:['私を遭難者にしないで。','そこまでなら保護要請してる。']
@@ -484,7 +484,7 @@
       4:{
         exact:['正解！','同い年って言っただけなのに、ちゃんと分かるのね。芸能人の歴史って奥深いわ。'],
         social:['あら、少し若く見てくれたのね。','その答え、あとで写真を見るときまで覚えておくわ。'],
-        low:['あら、お上手。……お上手すぎるわ。','3つ下くらいまでなら、信じてあげたのに。'],
+        low:['あら、お上手。……お上手すぎるわ。','もう少し控えめなら、信じてあげたのに。'],
         high:['そんなに上に見える？','テレビの再放送で時代感覚が混ざってない？'],
         extremeLow:['そこまで若いと、計算が合わないの。','懐かしがってる自分の方が怖くなってきたわ。'],
         extremeHigh:['それは私の年齢？ テレビの歴史？','どっちにしても少し長いわね。']
@@ -613,7 +613,7 @@
     if(q.legacyIndex===1 && q.item.indexOf('Alarmo')>=0 && t==='high')out=lines(speaker,'目覚まし時計にその値段？','その額なら、起こすだけじゃなくて会社まで送ってほしい。');
     if(q.legacyIndex===1 && q.item.indexOf('ヘッドホン')>=0 && t==='high')out=lines(speaker,'ヘッドホンにそこまで出せないよ！','財布の悲鳴までは、ノイキャンできないからね。');
     if (q.legacyIndex===3 && t==='low' && x===q.delayMinutes) {
-      out=lines(speaker,'それ、あなたが遅刻した時間でしょ。','私が待ってたのは、ドリンクを注文してから。レシート見て。');
+      out=lines(speaker,'それ、あなたが遅刻した時間でしょ。','私は、その前から待ってたの。');
     }
     if (t==='near' && q.mode==='facts') {
       const delta=Math.abs(x-q.truth);

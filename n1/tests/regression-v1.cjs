@@ -81,6 +81,21 @@ test('回答前の文章に、正解・開発用の番号・崩れた文字が�
     assert.ok(q.want&&q.slot&&q.opening.startsWith(q.day),JSON.stringify([q.slot,q.opening,q.want]));
   }
 });
+test('会話の数字を足し引きするだけでは答えが出ない（在庫確認だけは例外）',()=>{
+  const seen=new Set();
+  for(const q of all){
+    if(q.theme==='I15'||seen.has(q.speech+q.context))continue;
+    seen.add(q.speech+q.context);
+    const n=((q.opening+q.speech+q.context).match(/\d[\d,]*/g)||[]).map(x=>Number(x.replace(/,/g,'')));
+    n.push(TODAY[0]);
+    const near=v=>Math.abs(v-q.truth)<=(q.type==='age'?1:0);
+    for(const a of n)for(const b of n)if(a!==b||n.length===1){
+      assert.ok(![a+b,a-b].some(near),q.context+' '+a+'・'+b);
+      for(const c of n)assert.ok(![a+b-c,a-b+c].some(near)||c===a||c===b,q.context+' '+[a,b,c]);
+      assert.ok(b>=100||!near(Math.round(a*(100-b)/100)),q.context+' '+a+'の'+b+'%引き');
+    }
+  }
+});
 test('題名と相談の中身が合っている',()=>{
   for(const q of all)if([5,7,11].includes(q.legacyIndex)&&!q.micro){
     const gift=['farewell_gift','spouse_gift'].includes(q.situationType);
@@ -98,7 +113,7 @@ test('木曜と金曜の相談、月曜と金曜の買い物は同じ商品',()=
 test('最初の1週間は全員同じ10問',()=>{
   const got=weeks[0].plan.questions.map(q=>[q.person,q.truth,...q.zone].join(' '));
   assert.deepEqual(got,[
-    'makabe 43 40 42','umeda 59400 66000 84000','rika 28 28 32','arai 680 680 1100','souma 68 64 67',
+    'makabe 43 35 42','umeda 59400 66000 84000','rika 28 28 45','arai 680 680 1100','souma 68 60 67',
     'makabe 133 93 133','hina 333 333 500','shoji 12980 12980 12980','rika 35640 35640 35640','shoji 12980 7700 12000'
   ]);
 });
