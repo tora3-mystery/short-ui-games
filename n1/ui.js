@@ -266,7 +266,7 @@ function sourceNote(q){
 }
 function reactionOf(i){
   const q=g.plan.questions[i],r=g.results[i];
-  return r.timeout?[{speaker:'',text:'……。'},{speaker:'',text:'（待っているうちに、話題が変わってしまった）'}]:Story.react(q,r.value,r,g.results.slice(0,i)).lines;
+  return r.timeout?[{speaker:'',text:'……。'},{speaker:'',text:'（待っているうちに、話題が変わってしまった）'}]:Story.react(q,r.value,r).lines;
 }
 function renderResult(){
   const q=g.plan.questions[g.i],r=g.results[g.i],kind=r.timeout?'':outcome(r)==='miss'?'':outcome(r);

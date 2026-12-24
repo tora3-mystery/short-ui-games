@@ -110,7 +110,7 @@ function score(x,q){
  return {score:inZone?100:Math.min(99,Math.max(air,precision)),air,exact:false,near:d<=.5,success:inZone};
 }
 // 最初の1週間は全員同じ10問になる。狙いが一番伝わる問題だけで組む。
-// 8問は「ピタリでも空気でも100点」、残り2問（庄司さんの値段確認・セール計算）は正確さが求められる。
+// 9問は「ピタリでも空気でも100点」、残り1問（庄司さんの値段確認）は正確さが求められる。
 const FIRST_WEEK=Object.freeze({
  picks:{0:0,3:0,4:2},            // 真壁先輩43歳／待ち時間28分／久本雅美さんと同い年
  products:{buy:'sony-wh1000xm6',present:'nintendo-alarmo'},
@@ -194,7 +194,7 @@ function createRound(round,recent,recentCategories,today){
   sideScenes,
   daySwapMask:(Math.imul(round,0x9e3779b1)>>>5)&31,
   firstPerson:round%3===0?'hina':'makabe',
-  discountRate:[10,15,20,25,30,35,40][(Math.imul(round,13)>>>0)%7],
+  discountRate:[30,40,50][(Math.imul(round,13)>>>0)%3],
   arrivalDelta:(round*7)%11-5,
   orderDelta:(round*13)%9-4,
   landmarkIndex:(Math.imul(round,7)>>>0)%(window.N1ScenarioV04.LANDMARKS_POOL.length+window.N1Catalog.newLandmarks.length),

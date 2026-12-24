@@ -17,7 +17,7 @@
     {id:'wed_gift',legacyIndex:5,character:'fujino',day:2},
     {id:'thu_history',legacyIndex:9,character:'keisuke',day:3},
     {id:'thu_present',legacyIndex:7,character:'shoji',day:3},
-    {id:'fri_sale',legacyIndex:8,character:'rika',day:4},
+    {id:'fri_sale',legacyIndex:8,character:'umeda',day:4},
     {id:'fri_final',legacyIndex:11,character:'shoji',day:4}
   ]);
   // 年齢は固定しない（仲間由紀恵さんは2026年10月30日に47歳になり、固定の46歳は誤りになった）。
@@ -68,7 +68,7 @@
     '水曜日。藤野さんが送別会の贈り物を一緒に選んでほしいと言ってきた。',
     '木曜日。圭介と街歩き。急に歴史クイズが始まった。',
     '木曜日。経理の庄司さんが、少し照れながらプレゼントの相談を持ちかけてきた。',
-    '金曜日の昼。梨花から突然、梅田の買い物についてメッセージが届いた。',
+    '金曜日。梅田が、月曜の買い物の話をしにやってきた。',
     '金曜日の夕方。庄司さんが木曜に見せてくれた商品を持って、またやってきた。'
   ]);
   const NEXT_DAY = Object.freeze([
@@ -83,7 +83,7 @@
     souma:'相馬',fujino:'藤野',keisuke:'圭介',shoji:'庄司',hina:'陽菜'
   }[q.person] || '相手') : ({
     0:'真壁',1:'梅田',2:'新井',3:'梨花',4:'相馬',5:'藤野',
-    9:'圭介',7:'庄司',8:'梨花',11:'庄司'
+    9:'圭介',7:'庄司',8:'梅田',11:'庄司'
   }[q.legacyIndex] || '相手');
   function requireSafe(x, name) {
     if (!Number.isSafeInteger(x)) throw new Error(name + ' must be a safe integer');
@@ -250,7 +250,7 @@
     2:'値段は正確に当ててほしかった',
     3:'待たされた時間を、短く見積もってほしくなかった',
     4:'お世辞だとばれない程度に、若く見られたかった',
-    8:'値引き後の正確な値段が知りたかった',
+    8:'「いい時に買った」と思ったままでいたかった',
     9:'「え、そんなに前なの！？」と驚いてほしかった'
   });
   // 「549〜686円」のような半端な範囲を切りのよい数字へ広げる。正解をまたがないようにする。
@@ -299,7 +299,7 @@
       q.sceneOverrides=chosen.sceneOverrides||{};q.sceneVariantOverride=chosen.sceneVariant||null;
       q.speechName=chosen.speechName&&chosen.speechName!==chosen.name?chosen.speechName:informalProductName(chosen.name);
       q.zone=q.legacyIndex===1?[Math.round(chosen.price*1.12),Math.round(chosen.price*1.4)]:[chosen.price,chosen.price];
-      q.mode=[2,7,8].includes(q.legacyIndex)?'facts':'social';
+      q.mode=[2,7].includes(q.legacyIndex)?'facts':'social';
     }
     if(q.legacyIndex===0) {
       // 手がかりは世代の話まで。足し算で年齢が出る数字は書かない。分からないぶん、満点の範囲を広く取る。
@@ -361,13 +361,17 @@
       const discount = opts.discountRate, purchasePrice=opts.purchasePrice;
       if(!Number.isSafeInteger(purchasePrice)||!discount)throw new Error('Missing Q2 purchase amount or discount');
       q.discountRate=discount;
+      // 実際の数字は、割引後の値段。でも梅田がうれしいのは、月曜に払った値段から下がっていないこと。
+      q.person='umeda';q.character='umeda';
+      q.paid=purchasePrice;q.slot='今いくらで売ってる？';
       q.truth=Math.round(purchasePrice*(100-discount)/100);
-      q.zone=[q.truth,q.truth];
-      q.speech = '梅田さんの' + q.speechName + '、今' + discount + '%OFFだって。いくらだと思う？';
-      q.context = '梨花「月曜に、いくらで買ったって言ってたっけ。……これ、本人に教えたほうがいいのかな」';
+      q.zone=[Math.round(purchasePrice*.97),Math.round(purchasePrice*1.3)];
+      q.opening = '金曜日。梨花から「梅田さんの' + q.speechName + '、別のお店で' + discount + '%OFFだって。本人には内緒ね」とメッセージが届いた。そこへ、梅田がやってきた。';
+      q.speech = '月曜に買った' + q.speechName + '、今いくらくらいで売ってると思う？';
+      q.context = '別のお店で' + discount + '%OFFになったことを、梅田はまだ知らない。梅田「買ってよかったなあって、毎日思ってるんだよね」';
       q.note = '別のお店のセールは、ゲームの中だけの架空の設定。';
       q.publicDetail = '月曜の買い物と同じ商品';
-      q.resultDetail = '月曜の買い物 ' + fmt(purchasePrice) + '円の' + discount + '%引き。セールは架空の設定で、公式価格が下がったわけではありません。';
+      q.resultDetail = '梅田が月曜に払った' + fmt(purchasePrice) + '円の' + discount + '%引き。セールは架空の設定で、公式価格が下がったわけではありません。';
     }
     if (q.legacyIndex === 1) {
       q.context = '梅田「' + q.speechName + 'を買ったんだ。実物、けっこう良くない？」と満足そう。';
@@ -417,6 +421,13 @@
         (Math.abs(x - q.truth) <= Math.max(q.legacyIndex===1?20:1,Math.round(q.truth*(q.legacyIndex===1?.03:.01)))||
          (q.legacyIndex===1 && x>q.truth && x<q.zone[0]))) return 'near';
     if (!q.micro && q.mode !== 'facts' && (grade.air >= 90 || grade.success)) return 'social';
+    // 金曜のセール。割引後の値段に近いほど、梅田には伝わってしまう。
+    if (q.legacyIndex === 8 && !q.micro) {
+      if (Math.abs(x - q.truth) <= Math.max(1, Math.round(q.truth * .05))) return 'near';
+      if (x < q.truth) return 'extremeLow';
+      if (x < q.zone[0]) return 'low';
+      return x >= q.paid * 2 ? 'extremeHigh' : 'high';
+    }
     if (q.type === 'yen' || q.type === 'ratio' || q.type === 'count') {
       const ratio = x / q.truth;
       if (ratio <= 0.35) return 'extremeLow';
@@ -438,7 +449,7 @@
     if(others)list.push.apply(list,others);
     return list;
   }
-  function react(q,x,grade,history) {
+  function react(q,x,grade) {
     requireSafe(x,'answer');
     if (!q || !Number.isSafeInteger(q.truth)) throw new TypeError('invalid question');
     const t=tone(q,x,grade||{});
@@ -483,7 +494,7 @@
       },
       4:{
         exact:['正解！','同い年って言っただけなのに、ちゃんと分かるのね。芸能人の歴史って奥深いわ。'],
-        social:['あら、少し若く見てくれたのね。','その答え、あとで写真を見るときまで覚えておくわ。'],
+        social:['あら、うれしい。少し若く見てくれたのね。','その答え、今夜、鏡を見るときに思い出すわ。'],
         low:['あら、お上手。……お上手すぎるわ。','もう少し控えめなら、信じてあげたのに。'],
         high:['そんなに上に見える？','テレビの再放送で時代感覚が混ざってない？'],
         extremeLow:['そこまで若いと、計算が合わないの。','懐かしがってる自分の方が怖くなってきたわ。'],
@@ -516,13 +527,13 @@
         extremeHigh:['その場合、まず稟議書ですね。','……いや、妻への贈り物には稟議はいらないのか。']
       },
       8:{
-        exact:['正解！ 計算、早くない？','私はまだ、梅田さんへの伝え方が計算できてない。'],
-        near:['ほとんど合ってる。','値引きの数字は細かいのに、梅田さんが落ち込むのは一瞬だろうね。'],
-        social:['そのくらいになるんだ。','月曜にあんなに嬉しそうだったのに……。'],
-        low:['もう少し高いみたい。','それでも梅田さんの顔を想像すると、数字って残酷。'],
-        high:['もっと安くなってる。','梅田さん、聞いたら固まると思う。'],
-        extremeLow:['そこまで安くなったら、逆に偽物を疑うよ。','梅田さんが買い直したら2つになっちゃうね。'],
-        extremeHigh:['それは割引前より高くなってない？','セールに対する気持ちが先走ってる。']
+        exact:['……やけに具体的だね。','もしかして、見た？ どこかで、見たんだね？'],
+        near:['えっ、そんなに下がってるの！？','月曜の僕に、せめて金曜まで待てって言ってほしかった。'],
+        social:['だよね！ そのくらいするよね！','いい時に買ったなあ。ほんと、いい時に買った。'],
+        low:['あれ、ちょっと下がってる……？','いや、聞かなかったことにする。僕は何も聞いてない。'],
+        high:['えっ、値上がりしてるの！？','もう1個買っておけばよかった……！'],
+        extremeLow:['それ、中古の値段じゃない？','中古だって言って。お願いだから。'],
+        extremeHigh:['プレミアついてるじゃん！','売らないよ？ 売らないけど、もう一回言って。']
       },
       11:{
         exact:['……そこまで正確に答えますか。','妻にもそう言われるのが少し心配でして。ありがとうございます。'],
@@ -620,22 +631,20 @@
       if(q.type==='yen' && delta===1) {
         if(q.legacyIndex===2) out=lines(speaker,'惜しい、1円' + (x<q.truth?'足りない':'多い') + 'です。','この1円、今夜ずっと気になりますね。');
         else if(q.legacyIndex===7) out=lines(speaker,'誤差は1円ですね。','経理としては直しますが、プレゼント選びとしてはほぼ正解です。');
-        else if(q.legacyIndex===8) out=lines(speaker,'あと1円！','でも梅田さんのショックは、1円も変わらないと思う。');
       }
     }
     if (q.legacyIndex===1 && t==='extremeLow') {
       const noun=informalProductName(q.item);
       out=lines(speaker,'その額で'+noun+'が買えるなら、もう1つ買ってるよ。','いや、それなら自慢する前にみんなに教えてる。');
     }
-    // 割り引く前より高い答えには、必ずそこを突っ込む
-    if(q.legacyIndex===8 && x>=q.truth*100/(100-q.discountRate))out=lines(speaker,names[8].extremeHigh[0],names[8].extremeHigh[1]);
     if(q.legacyIndex===9 && t==='extremeLow' && x<1868)out=x<1603?
       lines(speaker,'それ、教科書の最初のほうじゃない？','驚かせたいのは、僕のほうなんだけど。'):
       lines(speaker,'それ、まだ江戸時代だよ。','ちょんまげの人しか見に来ないって。');
     if(q.legacyIndex===8){
-      const prev=(history||[]).find(r=>r&&r.legacyIndex===1);
-      const extra=prev&&prev.air>=90?'月曜は買い物上手だって褒めたのに、金曜は価格差に泣いてる。':'梅田さんには、数字のことは一旦忘れてもらおう。';
-      out=out.concat([{speaker:'梅田（LINE）',text:'あの商品の話……今週はしばらく禁止でお願いします。'},{speaker:'梨花',text:extra}]);
+      const kept=['social','high','extremeHigh'].includes(t);
+      out=out.concat([{speaker:'梨花（LINE）',text:kept?
+        '梅田さんから、上機嫌なスタンプが3つ来た。……内緒にしてくれたんだね。':
+        '梅田さんに、急に既読スルーされたんだけど。……言った？'}]);
     }
     return {kind:t,score:grade.score,exact:t==='exact',lines:out};
   }

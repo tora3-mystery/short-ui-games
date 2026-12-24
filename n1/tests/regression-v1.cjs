@@ -40,10 +40,10 @@ test('1週間は月〜金の10問で、同じ日に同じ人が2回出ない',()
     }
   }
 });
-test('「空気を読んでも100点」の問題が、どの週も7問以上ある',()=>{
+test('「空気を読んでも100点」の問題が、どの週も8問以上ある',()=>{
   for(const {round,plan} of weeks){
     const exactOnly=plan.questions.filter(q=>q.zone[0]===q.truth&&q.zone[1]===q.truth&&q.mode==='facts').length;
-    assert.ok(exactOnly<=3,'week '+round+': '+exactOnly);
+    assert.ok(exactOnly<=2,'week '+round+': '+exactOnly);
   }
 });
 test('満点の範囲は正しい並びで、範囲内なら必ず100点、外なら99点以下（正解を除く）',()=>{
@@ -63,7 +63,7 @@ test('反応：100点なら必ず好意的か「正解」。外れ・時間切�
   for(const {plan} of weeks)for(const q of plan.questions){
     const key=q.speech+'|'+q.context+'|'+q.truth;if(seen.has(key))continue;seen.add(key);
     for(const x of samples(q)){
-      const r=Core.score(x,q),out=Story.react(q,x,r,[{legacyIndex:1,air:x%2?100:0}]);
+      const r=Core.score(x,q),out=Story.react(q,x,r);
       assert.ok(out.lines.length>=2&&out.lines.every(l=>l.speaker&&l.text),q.speech);
       assert.ok(!/undefined|NaN|null|\$\{|……なるほど。/.test(out.lines.map(l=>l.text).join()),q.speech+' '+x);
       if(x===q.truth)assert.equal(out.kind,'exact');
@@ -108,13 +108,15 @@ test('木曜と金曜の相談、月曜と金曜の買い物は同じ商品',()=
     const at=id=>plan.questions.find(q=>q.legacyIndex===id);
     assert.equal(at(7).productId,at(11).productId);assert.equal(at(1).productId,at(8).productId);
     assert.equal(at(8).truth,Math.round(at(1).truth*(100-at(8).discountRate)/100));
+    // 梅田がうれしいのは、割引後ではなく、月曜に払った値段のまわり
+    assert.ok(at(8).zone[0]>at(8).truth&&at(8).zone[0]<=at(1).truth&&at(8).zone[1]>=at(1).truth,JSON.stringify(at(8).zone));
   }
 });
 test('最初の1週間は全員同じ10問',()=>{
   const got=weeks[0].plan.questions.map(q=>[q.person,q.truth,...q.zone].join(' '));
   assert.deepEqual(got,[
     'makabe 43 35 42','umeda 59400 66000 84000','rika 28 28 45','arai 680 680 1100','souma 68 60 67',
-    'makabe 133 93 133','hina 333 333 500','shoji 12980 12980 12980','rika 35640 35640 35640','shoji 12980 7700 12000'
+    'makabe 133 93 133','hina 333 333 500','shoji 12980 12980 12980','umeda 35640 57000 78000','shoji 12980 7700 12000'
   ]);
 });
 test('有名人の年齢は、遊んだ日の満年齢になる',()=>{
