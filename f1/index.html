@@ -29,7 +29,8 @@ h1,h2,h3,p,figure{margin:0}
 :focus-visible{outline:3px solid #c9832b;outline-offset:2px}
 .hidden,[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.container{width:min(560px,100%);margin:auto;padding:0 14px calc(28px + env(safe-area-inset-bottom));overflow-x:clip}
+/* 上下の安全域（切り欠きやアプリの帯）を避ける。貼りつく帯は、その分だけ高くする */
+.container{width:min(560px,100%);margin:auto;padding:env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom));overflow-x:clip}
 .widebtn{display:block;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:17px;font-weight:800;box-shadow:0 4px 0 var(--green-deep)}
 .widebtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-deep)}
 .widebtn small{display:block;font-size:12px;font-weight:600;opacity:.85}
@@ -55,7 +56,7 @@ h1,h2,h3,p,figure{margin:0}
 .title-actions{display:grid;gap:10px}
 
 /* あらすじ */
-.story{display:flex;flex-direction:column;min-height:calc(100vh - 28px);min-height:calc(100svh - 28px - env(safe-area-inset-bottom));padding:12px 0 0;gap:9px}
+.story{display:flex;flex-direction:column;min-height:calc(100vh - 28px);min-height:calc(100svh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:12px 0 0;gap:9px}
 .story h2{font-size:18px;font-weight:850;text-align:center}
 .koma{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:12px;flex:1 1 0;min-height:96px;max-height:178px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
 .koma .pic{align-self:stretch;min-height:0;border-radius:9px;overflow:hidden;background:#dfe7dc;position:relative}
@@ -76,7 +77,7 @@ h1,h2,h3,p,figure{margin:0}
 .text-btn{border:0;background:none;padding:7px 4px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:13px}
 
 /* 営業中：上に貼りつく帯 */
-.hud{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:0 -14px;padding:7px 14px 8px;background:#f1f3eaf7;border-bottom:1px solid var(--line)}
+.hud{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:calc(-1*env(safe-area-inset-top)) -14px 0;padding:calc(7px + env(safe-area-inset-top)) 14px 8px;background:#f1f3eaf7;border-bottom:1px solid var(--line)}
 .hud-day{line-height:1.2}
 .hud-day b{display:block;font-size:16px;font-weight:900}
 .hud-day span{font-size:11.5px;font-weight:700;color:var(--soft)}
@@ -200,7 +201,7 @@ h1,h2,h3,p,figure{margin:0}
 
 /* 重なる画面 */
 .veil{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:#132a24a8}
-.sheet{width:min(560px,100%);max-height:90vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:18px 18px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--paper);box-shadow:0 -10px 40px #0c242a45;animation:rise .22s ease-out both}
+.sheet{width:min(560px,100%);max-height:90vh;max-height:min(94dvh,calc(100dvh - 10px - env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;padding:18px 18px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--paper);box-shadow:0 -10px 40px #0c242a45;animation:rise .22s ease-out both}
 .sheet h2{font-size:20px;line-height:1.4;font-weight:900}
 .sheet h2+p{margin-top:5px;font-size:14.5px;line-height:1.7}
 .sheet .widebtn{margin-top:14px}
@@ -227,7 +228,7 @@ h1,h2,h3,p,figure{margin:0}
 
 /* 開店前（翌朝） */
 .opening-curtain{align-items:center;padding:8px;background:#15272ce8}
-.opening-card{--accent:#4a786d;--ground:#f5f9ef;position:relative;width:min(480px,100%);max-height:calc(94vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;padding:14px 16px 18px;border:3px solid #a9c6b7;border-radius:20px;background:radial-gradient(circle at 50% 0,#fffde6,#f5f9ef 72%);text-align:center;box-shadow:0 20px 80px #0007;animation:pop .4s cubic-bezier(.18,.9,.3,1) both}
+.opening-card{--accent:#4a786d;--ground:#f5f9ef;position:relative;width:min(480px,100%);max-height:calc(94vh - 16px);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:14px 16px 18px;border:3px solid #a9c6b7;border-radius:20px;background:radial-gradient(circle at 50% 0,#fffde6,#f5f9ef 72%);text-align:center;box-shadow:0 20px 80px #0007;animation:pop .4s cubic-bezier(.18,.9,.3,1) both}
 .opening-card.good{--accent:#15835b;border-color:#e5c272}
 .opening-card.bad{--accent:#b04e27;--ground:#f7f0e6;border-color:#d3a68a;background:radial-gradient(circle at 50% 0,#fff8ea,#f7f0e6 72%)}
 .opening-progress{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
