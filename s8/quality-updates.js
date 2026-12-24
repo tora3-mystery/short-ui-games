@@ -201,19 +201,8 @@ function renderSkills(){
 function renderWarning(){
  if(!state||state.phase!=="registration")return;
  const box=$id("year-stage-goal");if(!box)return;
- const semester=state.semester;if(semester%2!==1)return;
- const year=Math.floor(semester/2)+1,target=window.S8_OPTIONAL_TARGETS[state.faculty][year-1],obtained=state.electiveCredits||0;
- const registered=allRegistered().filter(c=>c.type!=="required"&&(!c.annual||semester%2===1)&&c.canonicalId&&!(state.passedIds||[]).includes(c.canonicalId));
- const theoretical=obtained+registered.reduce((n,c)=>n+c.credits,0);
- if(theoretical<target){
-  const warn=document.createElement("div");warn.className="quota-warning";
-  warn.textContent="⚠ 今期の全講義を取得しても、進級にあと "+(target-theoretical)+" 単位足りません。選択科目を追加してください。";
-  box.append(warn)
- }else if(theoretical===target){
-  const hint=document.createElement("div");hint.className="quota-warning borderline";
-  hint.textContent="⚠ 今の申請では余裕0単位。1科目でも落とすと進級に届かない可能性があります。";
-  box.append(hint)
- }
+ const quota=window.S8_QUOTA_WARNING?.();if(!quota)return;
+ const warn=document.createElement("div");warn.className=quota.className;warn.textContent=quota.text;box.append(warn)
 }
 const originalRender=render;
 render=function(){

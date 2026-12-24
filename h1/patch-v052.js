@@ -87,7 +87,7 @@ H1_V050.reaction=function(seed,round,q,monster,names){
  const target=(speaker+1+this.pick(seed,3,round,q,66))%4;
  const variants=H1_V052.reactions[round][q],chosen=this.pick(seed,variants.length,speaker,round,q,67);
  const closers=["相手の方を見てから、手元のメモに戻る。","少し考え込んでから、静かにうなずく。","表情を和らげ、次の質問を待つ。","口を開きかけたあと、言葉を選んで続ける。"];
- return {speaker,target,person:names[speaker],line:"「"+names[target]+"さんのお話を聞いて、"+variants[chosen]+"」",description:names[speaker]+"は"+closers[speaker]};
+ return {speaker,target,person:names[speaker],line:"「"+names[target].split(/\s/)[0]+"さんのお話を聞いて、"+variants[chosen].replace(/。$/,"")+"」",description:names[speaker]+"は"+closers[speaker]};
 };
 // Never change the successful inference logic: only help players understand
 // why referencing a private transcript may lead to loss of control.

@@ -139,6 +139,7 @@ $("drawer-action").onclick=()=>{if(mandatory)return;if(selected){state.selectedI
 $("course-drawer").classList.remove("hidden");const drawerBody=$("course-drawer").querySelector(".drawer-body");if(drawerBody)drawerBody.scrollTop=0;renderGrid($("timetable-grid"),true)}
 function showToast(msg){const e=$("toast");e.textContent=msg;e.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.add("hidden"),1700)}
 function beginReveal(){state.results=[];state.revealIndex=0;state.termScore=0;state.currentCombo=0;
+$("reveal-flash").textContent="RESULT";$("reveal-flash").className="reveal-flash";$("reveal-combo").textContent="";$("reveal-sub").textContent="履修科目を照合しています…";
 const ordered=allRegistered().slice().sort((a,b)=>Math.min(...a.slots)-Math.min(...b.slots));
 for(const c of ordered){const lotteryLost=!!c.lottery&&rand()*100>=c.lottery;const pass=!lotteryLost&&rand()*100<passChance(c);state.results.push({id:c.id,name:c.name,pass,lotteryLost,credits:c.credits,required:c.type==="required"||c.type==="retake",canonicalId:c.canonicalId,course:c,earned:0,combo:0})}
 state.phase="reveal";save();render();playReveal()}

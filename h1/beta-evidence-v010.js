@@ -65,11 +65,13 @@ const H1_B010={
  },
  // Keep base responses grounded in the actual shared situation. Strong/weak
  // variations add one example, not an unrelated new personal story.
+ // 具体例が元の答えとほぼ同じ内容の組。続けて言うと繰り返しになるので、具体例だけにする。
+ sameContent:new Set(["0-0-3","0-2-2","0-3-3","0-4-1","0-4-3","1-0-0","1-2-1","1-2-3","1-3-1","1-4-0","1-4-3","2-0-0","2-0-1","2-1-2","2-1-3","2-2-0","2-2-2","2-3-0","2-3-2","2-4-0","2-5-1","2-5-3"]),
  baseResponse(round,idx,person){
    let ans=H1_V061_CASES[round][idx].human[person];
    const specific=H1_V062.humanDetails[round][idx][person];
    const emphasize=H1_V050.pick(state.seed,100,8014,round,idx,person)<35;
-   if(emphasize)ans=ans.replace(/」$/," "+specific+"」").replace(/。。/g,"。");
+   if(emphasize)ans=this.sameContent.has([round,idx,person].join("-"))?"「"+specific+"」":ans.replace(/」$/," "+specific+"」");
    return ans;
  },
  formatStrong(source,option,round,idx){
@@ -109,7 +111,7 @@ const H1_B010={
    };
  }
 };
-groupAnswer=function(round,idx,person){return H1_B010.formatAnswer(round,idx,person);};
+groupAnswer=function(round,idx,person){return h1Speech(H1_B010.formatAnswer(round,idx,person));};
 
 /* No numerical identifiers, question numbers or evidence labels revealed to the
    player; keep this metadata purely in deterministic game logic. */
@@ -135,10 +137,10 @@ const H1_BETA_QA=function(){
      const result=groupAnswer(r,idx,monster);
      const mode=H1_B010.evidenceRole(r);
      if(mode==="strong"){
-      if(!result.includes(H1_V061_CUES[info.source][info.anchor]))throw Error("β: lost unique factual clue");
+      if(!result.includes(H1_V061_CUES[info.source][info.anchor].replace(/。$/,"")))throw Error("β: lost unique factual clue");
       c++;
      }else{
-      if(!result.includes(mode==="soft"?H1_B010.softCue(info.source):H1_B010.followCue(info.source,info.anchor)))throw Error("β: missing support cue");
+      if(!result.includes((mode==="soft"?H1_B010.softCue(info.source):H1_B010.followCue(info.source,info.anchor)).replace(/。$/,"")))throw Error("β: missing support cue");
       a++;
      }
      checked++;

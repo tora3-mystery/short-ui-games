@@ -212,6 +212,16 @@ function reviewRow(c){
  }
  return row
 }
+// 年度末（後期）に、今の申請で進級・卒業に届くかを知らせる。登録画面と最終確認の両方で使う。
+window.S8_QUOTA_WARNING=()=>{
+ if(!state||state.phase!=="registration"||state.semester%2!==1)return null;
+ const year=Math.floor(state.semester/2)+1,target=optionalTarget(year),goal=year===4?"卒業":"進級";
+ const registered=allRegistered().filter(c=>c.type!=="required"&&c.canonicalId&&!(state.passedIds||[]).includes(c.canonicalId));
+ const reach=(state.electiveCredits||0)+registered.reduce((n,c)=>n+c.credits,0);
+ if(reach<target)return {className:"quota-warning",text:"⚠ 今期の全講義を取得しても、"+goal+"にあと "+(target-reach)+" 単位足りません。選択科目を追加してください。"};
+ if(reach===target)return {className:"quota-warning borderline",text:"⚠ 今の申請では余裕0単位。1科目でも落とすと"+goal+"に届かない可能性があります。"};
+ return null
+};
 function renderReview(){
  const panel=$id("registration-review");if(!panel)return;
  const show=!!state&&state.phase==="registration"&&state.reviewOpen;
@@ -220,6 +230,9 @@ function renderReview(){
  const courses=allRegistered();
  const year=Math.floor(state.semester/2)+1,need=optionalTarget(year),registered=courses.filter(c=>c.type!=="required"&&c.type!=="annualCarry").reduce((a,c)=>a+c.credits,0);
  $id("review-totals").textContent="選択科目取得済み "+state.electiveCredits+" / "+need+"単位（今期申請中 "+registered+"単位）｜ 計"+courses.length+"科目・"+creditLoad()+"単位を申請。必修は別枠・卒業までに全取得が必要。"+((state.skills||[]).some(x=>x.id==="cheating"&&x.year+1===year)?"　⚠ カンニング実行中：科目ごとに10%の発覚リスクがあり、発覚するとGAME OVER。":"");
+ $id("review-quota")?.remove();
+ const quota=window.S8_QUOTA_WARNING();
+ if(quota){const w=document.createElement("div");w.id="review-quota";w.className=quota.className;w.setAttribute("role","alert");w.textContent=quota.text;$id("review-totals").after(w)}
  closeReplacement();
  const list=$id("review-courses");list.replaceChildren();for(const c of courses)list.append(reviewRow(c));
  panel.scrollTop=0

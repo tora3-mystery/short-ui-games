@@ -39,7 +39,7 @@ const H1_B011={
     if(option!==s.anchor)return original;
     // One supplementary interview exchange, not a new fact used by the creature.
     const txt=stripQuote(original);
-    return "「"+txt+" ちなみに、"+s.reply+"」";
+    return h1Speech("「"+txt+" ちなみに、"+s.reply+"」");
   },
   label(){return "補足エピソード";}
 };
