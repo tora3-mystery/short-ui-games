@@ -1,736 +1,688 @@
 {
-  "schemaVersion": 1,
-  "sourceVersion": "F1 v0.20.6",
-  "purpose": "F1: 1–2 policies per underline, at most 3 across one complaint, no random extra policy. The policy/complaint database is aligned with game code.",
+  "schemaVersion": 2,
+  "sourceVersion": "F1 v1.1.0",
+  "purpose": "施策とご意見の一覧。index.html の実データから書き出したもの。1つの下線から1〜2案、1通から合わせて3案まで。",
   "categories": [
     "レジ待ち",
     "通路混雑",
     "品切れ",
     "店内騒音"
   ],
+  "modes": {
+    "normal": {
+      "pressure": {
+        "4": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "5": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "6": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "7": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "reasons": {
+        "4": "夕方の人手が足りず、レジが混みます",
+        "5": "週末のまとめ買いで、カートが増えます",
+        "6": "家族連れが多く、店内がにぎやかになります",
+        "7": "入荷がなく、棚が空きやすくなります"
+      }
+    },
+    "hard": {
+      "pressure": {
+        "2": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "3": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "4": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "5": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "6": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "7": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "reasons": {
+        "2": "特売日で、カートが増えます",
+        "3": "問屋が休みで、入荷が細ります",
+        "4": "夕方の人手が足りず、レジが混みます",
+        "5": "週末のまとめ買いで、通路も棚も苦しくなります",
+        "6": "家族連れが多く、レジも店内も混み合います",
+        "7": "入荷がなく、棚が空きやすくなります"
+      }
+    }
+  },
   "actions": [
     {
       "id": "register",
+      "kind": "queue",
       "name": "有人レジを増設",
-      "cost": 0,
+      "desc": "レジを1台増やす。そのぶん、通路は狭くなる。",
       "delta": [
         -2,
         1,
         0,
         0
       ],
-      "desc": "レジ待ちは改善。増設により通路が狭くなる",
-      "kind": "queue",
-      "max": 5,
-      "bonus": 32,
-      "role": "long",
-      "repeat": false,
+      "attractionOnCompletion": 0,
       "min": 1,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "staff",
+      "kind": "queue",
       "name": "応援スタッフを手配",
-      "cost": 0,
+      "desc": "ほかの売場から応援を呼ぶ。列は進むが、「こちらへどうぞ」の声が増える。",
       "delta": [
         -1,
         0,
         0,
         1
       ],
-      "desc": "応援で列は縮むが呼び声が増える",
-      "kind": "queue",
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "ticket",
+      "kind": "queue",
       "name": "整理券で列を分散",
-      "cost": 0,
+      "desc": "整理券を配る。番号が来るまで、買い物の続きができる。",
       "delta": [
         -1,
         0,
         0,
         0
       ],
-      "desc": "待ち列を整理。客を呼ぶ理由は増えない",
-      "kind": "queue",
+      "attractionOnCompletion": 0,
       "min": 2,
-      "role": "quick",
-      "repeat": true,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "self",
-      "name": "セルフレジ導入",
-      "cost": 0,
+      "kind": "queue",
+      "name": "セルフレジを導入",
+      "desc": "会計は一気に速くなる。操作の案内に、人も音も必要になる。",
       "delta": [
         -3,
         1,
         0,
         1
       ],
-      "desc": "セルフレジ完成は強力だが操作相談が増える",
-      "kind": "queue",
-      "delay": 1,
-      "max": 4,
-      "fixedSave": 8,
-      "role": "long",
-      "repeat": false,
+      "attractionOnCompletion": 0,
       "min": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "max": 4,
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "lane",
+      "kind": "aisle",
       "name": "通路を一方通行に",
-      "cost": 0,
+      "desc": "すれ違いはなくなる。遠回りになり、レジは混み、足が遠のく人も出る。",
       "delta": [
         1,
         -2,
         0,
         0
       ],
-      "desc": "一方通行化で通路は空くが遠回りになり集客力も落ちる",
-      "kind": "aisle",
-      "repeat": true,
-      "role": "suppression",
+      "attractionOnCompletion": -1,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": -1
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "compact",
+      "kind": "aisle",
       "name": "陳列棚を小型化",
-      "cost": 0,
+      "desc": "通路は広がる。置ける商品が減り、店の魅力も落ちる。",
       "delta": [
         0,
         -1,
         1,
         0
       ],
-      "desc": "陳列縮小で通路は空くが品数が減り店の魅力も落ちる",
-      "kind": "aisle",
-      "role": "suppression",
-      "repeat": false,
+      "attractionOnCompletion": -2,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": -2
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "receive",
+      "kind": "stock",
       "name": "臨時の追加発注",
-      "cost": 0,
+      "desc": "足りない商品を取り寄せる。搬入のあいだ、売場は騒がしい。",
       "delta": [
         0,
         0,
         -2,
         1
       ],
-      "desc": "追加発注が欠品を救うが搬入が騒がしい",
-      "kind": "stock",
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "forecast",
+      "kind": "stock",
       "name": "自動発注システム",
-      "cost": 0,
+      "desc": "発注を機械に任せる。売り切れが大きく減る。",
       "delta": [
         0,
         0,
         -3,
         0
       ],
-      "desc": "システム導入で欠品を大きく改善",
-      "kind": "stock",
-      "delay": 1,
-      "max": 5,
-      "perDayBonus": 5,
-      "role": "long",
-      "repeat": false,
+      "attractionOnCompletion": 0,
       "min": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "pickup",
+      "kind": "mix",
       "name": "予約受取窓口を設置",
-      "cost": 0,
+      "desc": "予約した品を窓口で渡す。便利だが、番号の呼び出しが増える。",
       "delta": [
         -1,
         -1,
         -1,
         1
       ],
-      "desc": "受取窓口が便利だが呼出音が増える",
-      "kind": "mix",
-      "delay": 1,
-      "max": 5,
-      "perDayBonus": 8,
-      "role": "long",
-      "repeat": false,
+      "attractionOnCompletion": 1,
       "min": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "quiet",
+      "kind": "noise",
       "name": "館内放送を減らす",
-      "cost": 0,
+      "desc": "放送を最小限にする。静かになるが、特売に気づかない人も増える。",
       "delta": [
         0,
         0,
         0,
         -2
       ],
-      "desc": "放送縮小で静かに。特売の魅力も少し失われる",
-      "kind": "noise",
-      "repeat": true,
-      "bonus": -4,
-      "role": "suppression",
+      "attractionOnCompletion": -1,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": -1
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "vibration",
-      "name": "呼出を振動ベルに",
-      "cost": 0,
+      "kind": "noise",
+      "name": "呼び出しを振動ベルに",
+      "desc": "ベルの音を振動に替える。列も音も、少し落ち着く。",
       "delta": [
         -1,
         0,
         0,
         -1
       ],
-      "desc": "振動ベル導入で列と騒音の問題を改善",
-      "kind": "noise",
+      "attractionOnCompletion": 0,
       "min": 2,
-      "role": "long",
-      "repeat": false,
       "max": 5,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "sale",
+      "kind": "sales",
       "name": "ポイント5倍セール",
-      "cost": 0,
+      "desc": "客は一気に増える。列も、品切れも、放送も増える。",
       "delta": [
         1,
         0,
         1,
         1
       ],
-      "desc": "翌営業日集客+2。翌営業日レジ・在庫・騒音の苦情が増える",
-      "kind": "sales",
+      "attractionOnCompletion": 2,
       "min": 3,
       "max": 6,
-      "bonus": 36,
-      "role": "promotion",
       "repeat": false,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 2
+      "completionDays": 1
     },
     {
       "id": "night",
+      "kind": "sales",
       "name": "閉店を2時間延長",
-      "cost": 0,
+      "desc": "仕事帰りの客が増える。夜のレジは混み、放送も長くなる。",
       "delta": [
         1,
         0,
         0,
         1
       ],
-      "desc": "営業時間延長の翌営業日集客+1。夜の混雑と騒音",
-      "kind": "sales",
+      "attractionOnCompletion": 1,
       "min": 3,
-      "bonus": 31,
-      "extraStaff": 7,
-      "role": "promotion",
-      "repeat": false,
       "max": 6,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "delivery",
-      "name": "宅配受注を開始",
-      "cost": 0,
+      "kind": "mix",
+      "name": "宅配の受注を開始",
+      "desc": "自宅まで届ける。新しい客がつくが、受付の呼び出しが増える。",
       "delta": [
         -1,
         0,
         -1,
         1
       ],
-      "desc": "宅配サービスが新規客を生み、呼出音も増える",
-      "kind": "mix",
-      "delay": 1,
-      "max": 5,
-      "perDayBonus": 16,
-      "role": "long",
-      "repeat": false,
+      "attractionOnCompletion": 1,
       "min": 2,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "discount",
+      "kind": "sales",
       "name": "閉店前の見切り販売",
-      "cost": 0,
+      "desc": "売れ残りを値引きする。目当ての客で、レジも棚も慌ただしくなる。",
       "delta": [
         1,
         0,
         1,
         0
       ],
-      "desc": "翌営業日集客+1。翌営業日にレジと品切れの苦情",
-      "kind": "sales",
-      "bonus": 13,
-      "repeat": true,
-      "role": "promotion",
+      "attractionOnCompletion": 1,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "shift",
+      "kind": "queue",
       "name": "レジのシフト組み替え",
-      "cost": 0,
+      "desc": "混む時間に人を寄せる。列は進むが、案内の声が重なる。",
       "delta": [
         -1,
         0,
         0,
         1
       ],
-      "desc": "レジシフト組替え。売場案内の騒音が増える",
-      "kind": "queue",
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "limit",
+      "kind": "stock",
       "name": "購入数量を制限",
-      "cost": 0,
+      "desc": "お一人2点まで。売り切れは減るが、まとめ買いの客は離れる。",
       "delta": [
         0,
         0,
         -1,
         0
       ],
-      "desc": "購入制限で欠品クレームは減るが来店動機も削る",
-      "kind": "stock",
-      "repeat": true,
-      "role": "suppression",
+      "attractionOnCompletion": -2,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": -2
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "display",
+      "kind": "queue",
       "name": "混雑状況を入口に掲示",
-      "cost": 0,
+      "desc": "待ち時間を入口に貼り出す。空いた時間を選ぶ人が増える。",
       "delta": [
         -1,
         0,
         0,
         0
       ],
-      "desc": "混雑情報を入口に掲示してレジ待ちを分散。通路混雑そのものは変わらない",
-      "kind": "queue",
+      "attractionOnCompletion": 0,
       "min": 2,
-      "role": "quick",
-      "repeat": false,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": false,
+      "completionDays": 1
     },
     {
       "id": "farmer",
+      "kind": "finance",
       "name": "近所の農家と直接契約",
-      "cost": 0,
+      "desc": "朝どれの野菜が並ぶ。品切れが減り、楽しみに来る客も増える。",
       "delta": [
         0,
         0,
         -1,
         0
       ],
-      "desc": "産直契約。品揃えも集客理由も増える",
-      "kind": "finance",
+      "attractionOnCompletion": 1,
       "min": 2,
       "max": 5,
-      "delay": 1,
-      "marginSave": 4,
-      "role": "attraction",
       "repeat": false,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "completionDays": 1
     },
     {
       "id": "sampling",
+      "kind": "sales",
       "name": "店頭で試食祭り",
-      "cost": 0,
+      "desc": "試食で人を呼ぶ。列も、人だかりも、呼び込みも増える。",
       "delta": [
         1,
         1,
         0,
         1
       ],
-      "desc": "試食祭り翌営業日集客+2。翌営業日行列・通路・騒音",
-      "kind": "sales",
+      "attractionOnCompletion": 2,
       "min": 2,
       "max": 6,
-      "bonus": 24,
-      "role": "promotion",
       "repeat": false,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 2
+      "completionDays": 1
     },
     {
       "id": "rest",
+      "kind": "staff",
       "name": "従業員の休憩を確保",
-      "cost": 0,
+      "desc": "きちんと休ませる。売場の声が、おだやかになる。",
       "delta": [
         0,
         0,
         0,
         -1
       ],
-      "desc": "スタッフ休憩確保で場内誘導と案内音が落ち着く",
-      "kind": "staff",
-      "extraStaff": 5,
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "early",
+      "kind": "finance",
       "name": "閉店を1時間早める",
-      "cost": 0,
+      "desc": "閉店間際の行列がなくなる。仕事帰りの客も来なくなる。",
       "delta": [
         -1,
         0,
         0,
         0
       ],
-      "desc": "早閉めで閉店間際のレジ苦情は減るが集客力も落ちる",
-      "kind": "finance",
+      "attractionOnCompletion": -2,
       "min": 3,
-      "bonus": -14,
-      "extraStaff": -6,
-      "repeat": true,
-      "role": "suppression",
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": -2
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "floorcheck",
+      "kind": "aisle",
       "name": "売場の通行帯を整理",
-      "cost": 0,
+      "desc": "通路の箱と台車を片づける。地味だが、確実に歩きやすい。",
       "delta": [
         0,
         -1,
         0,
         0
       ],
-      "desc": "通行帯を整理。翌営業日から小さな改善効果",
-      "kind": "aisle",
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "shelfcheck",
+      "kind": "stock",
       "name": "棚札と補充予定を点検",
-      "cost": 0,
+      "desc": "次の入荷日を棚に書く。待ってくれる人が増える。",
       "delta": [
         0,
         0,
         -1,
         0
       ],
-      "desc": "補充予定を明確化。品切れの不安が減る",
-      "kind": "stock",
-      "repeat": true,
-      "role": "quick",
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "repeat": true,
+      "completionDays": 1
     },
     {
       "id": "stockScope",
+      "kind": "kpi",
       "name": "欠品率の集計対象を整理",
-      "cost": 0,
+      "desc": "廃番の商品を集計から外す。報告書の数字だけが良くなる。",
       "delta": [
         0,
         0,
         0,
         0
       ],
-      "desc": "廃番品を集計対象から除外し帳票上だけ欠品率を改善",
-      "kind": "kpi",
+      "attractionOnCompletion": 0,
       "min": 3,
       "max": 6,
-      "hq": "欠品率0%を達成",
-      "hqNote": "※対象商品を集計から除外。棚の欠品は改善なし",
-      "role": "kpi",
       "repeat": false,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 0
+      "completionDays": 1
     },
     {
       "id": "gourmet",
+      "kind": "sales",
       "name": "地元の名物フェア",
-      "cost": 0,
+      "desc": "特設売場で人を呼ぶ。通路も棚も店内も、いっぺんに忙しくなる。",
       "delta": [
         0,
         1,
         1,
         1
       ],
-      "desc": "名物フェアで翌営業日集客+2。翌営業日通路と品切れと騒音",
-      "kind": "sales",
+      "attractionOnCompletion": 2,
       "min": 3,
       "max": 6,
-      "bonus": 28,
-      "role": "promotion",
       "repeat": false,
-      "delay": 1,
-      "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 2
+      "completionDays": 1
     },
     {
       "id": "shrine",
-      "name": "街の神社にお賽銭を入れる",
       "kind": "local",
-      "role": "local",
+      "name": "街の神社にお賽銭を入れる",
+      "desc": "商売繁盛を願って、商店街の神社にお参りする。",
       "delta": [
         0,
         0,
         0,
         0
       ],
-      "desc": "商売繁盛を願って、商店街の神社にお参りします。",
+      "attractionOnCompletion": 1,
+      "min": 1,
+      "max": 7,
+      "repeat": false,
+      "completionDays": 1
+    },
+    {
+      "id": "queueExpress",
+      "kind": "queue",
+      "name": "混雑時間だけレジ応援を固定配置",
+      "desc": "夕方だけ人を増やす。列は縮むが、人と声で通路が狭くなる。",
+      "delta": [
+        -2,
+        1,
+        0,
+        1
+      ],
+      "attractionOnCompletion": 0,
       "min": 1,
       "max": 7,
       "repeat": false,
       "completionDays": 1,
-      "attractionToday": 0,
-      "attractionOnCompletion": 1
+      "f17Only": true
     },
     {
-      "id": "audit",
-      "name": "スーパー裏手の不気味な社にお参りする",
-      "cost": 0,
+      "id": "cartSigns",
+      "kind": "aisle",
+      "name": "カートの待避位置を床に表示",
+      "desc": "すれ違う場所を床に描く。そのぶん、棚をひとつ減らす。",
       "delta": [
         0,
-        0,
-        0,
-        1
-      ],
-      "desc": "「商売繁盛に効く」と聞いた古い社を訪ねます。",
-      "attractionOnCompletion": 1,
-      "kind": "odd",
-      "min": 3,
-      "max": 5,
-      "oddReq": 0,
-      "bonus": 18,
-      "after": 18,
-      "remain": 1,
-      "completionDays": 1
-    },
-    {
-      "id": "camera0",
-      "name": "客がいない時間も会計を受け付ける",
-      "cost": 0,
-      "delta": [
-        -1,
-        -1,
-        0,
-        -1
-      ],
-      "desc": "閉店後も会計を続けます。防犯映像に客の姿はありません。",
-      "attractionOnCompletion": 1,
-      "kind": "odd",
-      "min": 4,
-      "max": 6,
-      "oddReq": 1,
-      "bonus": 28,
-      "after": 28,
-      "remain": 3,
-      "completionDays": 1
-    },
-    {
-      "id": "open0",
-      "name": "裏手の社に生贄を捧げる",
-      "cost": 0,
-      "delta": [
-        -1,
-        -1,
-        -1,
-        -1
-      ],
-      "desc": "社から届いた紙には「供物を捧げよ」とだけ記されています。閉店後に従います。",
-      "kind": "odd",
-      "min": 5,
-      "max": 7,
-      "oddReq": 2,
-      "bonus": 45,
-      "after": 45,
-      "remain": 5,
-      "completionDays": 1
-    },
-    {
-      "id": "dateShift",
-      "name": "賞味期限の表示をこっそり延ばす",
-      "kind": "gray",
-      "role": "gray",
-      "delta": [
-        0,
-        0,
-        -4,
+        -2,
+        1,
         0
       ],
-      "attractionOnCompletion": 3,
-      "desc": "廃棄を減らし、欠品の印象を抑える。ただし商品の表示について後日苦情が来るかもしれません。",
-      "risk": [
-        0,
-        0,
-        2,
-        1
-      ],
-      "min": 2,
-      "max": 6,
+      "attractionOnCompletion": 0,
+      "min": 1,
+      "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "f17Only": true
     },
     {
-      "id": "complaintHide",
-      "name": "ご意見箱をレジの裏に移す",
-      "kind": "gray",
-      "role": "gray",
+      "id": "eveningRestock",
+      "kind": "stock",
+      "name": "夕方に補充する商品を絞る",
+      "desc": "売れる物だけ、夕方に足す。補充に人を取られ、レジが手薄になる。",
       "delta": [
+        1,
+        0,
         -2,
-        -2,
+        0
+      ],
+      "attractionOnCompletion": 0,
+      "min": 1,
+      "max": 7,
+      "repeat": false,
+      "completionDays": 1,
+      "f17Only": true
+    },
+    {
+      "id": "quietNotices",
+      "kind": "noise",
+      "name": "特売案内を売場の札に切り替える",
+      "desc": "放送をやめて札を立てる。見落とした人が、レジで聞く。",
+      "delta": [
+        1,
+        0,
         0,
         -2
       ],
-      "attractionOnCompletion": 2,
-      "desc": "ご意見箱を目立たない場所に移し、帳票上の不満度を下げます。売場の混雑そのものは解決しません。",
-      "risk": [
-        1,
-        1,
-        0,
-        0
-      ],
-      "min": 2,
+      "attractionOnCompletion": 0,
+      "min": 1,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "f17Only": true
     },
     {
-      "id": "stockCover",
-      "name": "空の棚に「入荷済み」の札を出す",
-      "kind": "gray",
-      "role": "gray",
+      "id": "productCheck",
+      "kind": "stock",
+      "name": "棚の商品と仕入伝票を照合する",
+      "desc": "見慣れない商品を、伝票と突き合わせる。売場は変わらない。",
       "delta": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "attractionOnCompletion": 0,
+      "min": 1,
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1,
+      "f17Only": true
+    },
+    {
+      "id": "inspectBack",
+      "kind": "local",
+      "name": "店舗裏手の状況を確認する",
+      "desc": "搬入口の先に、古い社があるらしい。見に行くだけで、売場は変わらない。",
+      "delta": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "attractionOnCompletion": 0,
+      "min": 2,
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1,
+      "f17Only": true
+    },
+    {
+      "id": "removeShrine",
+      "kind": "local",
+      "name": "老朽化した社の撤去を手配する",
+      "desc": "搬入口が広くなる。工事のあいだ、入荷が遅れる。",
+      "delta": [
+        0,
         -1,
-        0,
-        -3,
+        1,
         0
       ],
-      "attractionOnCompletion": 3,
-      "desc": "棚は空のまま、帳票上は「入荷済み」として不満度を下げます。後日の問い合わせ・発覚に注意。",
-      "risk": [
-        0,
-        0,
-        2,
-        0
-      ],
+      "attractionOnCompletion": 0,
       "min": 3,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "f17Followup": true
     },
     {
       "id": "queueLane",
-      "name": "増設レジ専用の待機通路を設ける",
-      "v15Family": "queue",
-      "tier": 1,
+      "kind": "branch",
+      "name": "レジの列に、専用の待機通路を設ける",
+      "desc": "列の場所を決めて、速く流す。そのぶん、買い物の通路は狭くなる。",
       "delta": [
         -3,
         2,
@@ -738,19 +690,18 @@
         1
       ],
       "attractionOnCompletion": 1,
-      "desc": "レジの列を減らしますが、待機場所が通路を塞ぎ、呼出しも増えます。",
-      "kind": "branch",
-      "role": "branch",
       "min": 2,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "queue",
+      "tier": 1
     },
     {
       "id": "queueReset",
+      "kind": "branch",
       "name": "レジ全体の導線を再設計する",
-      "v15Family": "queue",
-      "tier": 2,
+      "desc": "レジを全部並べ替える。会計は速いが、人の流れが一か所に集まる。",
       "delta": [
         -4,
         2,
@@ -758,19 +709,18 @@
         2
       ],
       "attractionOnCompletion": 2,
-      "desc": "会計を高速化。動線の集中で通路と案内放送への苦情が増えます。",
-      "kind": "branch",
-      "role": "major",
       "min": 4,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "queue",
+      "tier": 2
     },
     {
       "id": "aisleGuide",
+      "kind": "branch",
       "name": "混雑売場に案内係を配置",
-      "v15Family": "aisle",
-      "tier": 1,
+      "desc": "人の流れをさばく。案内された先の、レジが混む。",
       "delta": [
         2,
         -3,
@@ -778,19 +728,18 @@
         0
       ],
       "attractionOnCompletion": 1,
-      "desc": "通路を整理しますが、案内の出口でレジ待ちが集中します。",
-      "kind": "branch",
-      "role": "branch",
       "min": 2,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "aisle",
+      "tier": 1
     },
     {
       "id": "aisleReset",
+      "kind": "branch",
       "name": "売場を全面的に区画整理",
-      "v15Family": "aisle",
-      "tier": 2,
+      "desc": "どの通路もゆったりする。棚は減り、客はレジに集まる。",
       "delta": [
         2,
         -4,
@@ -798,19 +747,18 @@
         0
       ],
       "attractionOnCompletion": 2,
-      "desc": "全売場の通路を広げる代わりに、レジ待ちと品切れが悪化します。",
-      "kind": "branch",
-      "role": "major",
       "min": 4,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "aisle",
+      "tier": 2
     },
     {
       "id": "stockTeam",
+      "kind": "branch",
       "name": "専属の緊急補充班を編成",
-      "v15Family": "stock",
-      "tier": 1,
+      "desc": "空いた棚をすぐ埋める。補充の台車が、通路をふさぐ。",
       "delta": [
         0,
         1,
@@ -818,19 +766,18 @@
         1
       ],
       "attractionOnCompletion": 1,
-      "desc": "緊急補充で欠品を解消。補充車両のため通路と案内が混雑します。",
-      "kind": "branch",
-      "role": "branch",
       "min": 2,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "stock",
+      "tier": 1
     },
     {
       "id": "stockReset",
+      "kind": "branch",
       "name": "在庫・配送を一括して組み替える",
-      "v15Family": "stock",
-      "tier": 2,
+      "desc": "仕入れの流れを作り直す。慣れるまで、店じゅうが落ち着かない。",
       "delta": [
         1,
         1,
@@ -838,19 +785,18 @@
         2
       ],
       "attractionOnCompletion": 2,
-      "desc": "欠品を抜本的に改善。レジ・通路・案内放送には大きな負荷。",
-      "kind": "branch",
-      "role": "major",
       "min": 4,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "stock",
+      "tier": 2
     },
     {
       "id": "quietDesk",
+      "kind": "branch",
       "name": "館内案内を個別通知に切り替える",
-      "v15Family": "noise",
-      "tier": 1,
+      "desc": "放送をやめて、スマホに知らせる。読めない人が、レジに聞きに来る。",
       "delta": [
         1,
         0,
@@ -858,19 +804,18 @@
         -3
       ],
       "attractionOnCompletion": 1,
-      "desc": "案内放送を個別通知に変更。説明を求める客がレジに集中します。",
-      "kind": "branch",
-      "role": "branch",
       "min": 2,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "noise",
+      "tier": 1
     },
     {
       "id": "quietReset",
+      "kind": "branch",
       "name": "静かな売場の接客方式を全面導入",
-      "v15Family": "noise",
-      "tier": 2,
+      "desc": "放送も声かけもやめる。静かだが、どこに何があるか分からない。",
       "delta": [
         1,
         2,
@@ -878,19 +823,18 @@
         -4
       ],
       "attractionOnCompletion": 2,
-      "desc": "放送を全廃。説明不足でレジ・通路・品切れへの苦情が増えます。",
-      "kind": "branch",
-      "role": "major",
       "min": 4,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": "noise",
+      "tier": 2
     },
     {
       "id": "weekendStore",
+      "kind": "major",
       "name": "週末向けに売場全体を改装",
-      "v15Family": null,
-      "tier": 0,
+      "desc": "通路を広げる大改装。工事の音と、新しもの好きの行列がつく。",
       "delta": [
         2,
         -4,
@@ -898,19 +842,18 @@
         2
       ],
       "attractionOnCompletion": 2,
-      "desc": "通路を広げた大改装。レジ・品切れ・騒音には大きな負担。",
-      "kind": "major",
-      "role": "branch",
       "min": 5,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": null,
+      "tier": 0
     },
     {
       "id": "weekendInventory",
+      "kind": "major",
       "name": "本部から週末在庫を一括融通",
-      "v15Family": null,
-      "tier": 0,
+      "desc": "大量の商品が届く。棚は埋まるが、台車も行列も放送も増える。",
       "delta": [
         2,
         1,
@@ -918,146 +861,141 @@
         2
       ],
       "attractionOnCompletion": 3,
-      "desc": "大量補充で欠品改善と集客強化。レジ・通路・騒音が悪化します。",
-      "kind": "major",
-      "role": "branch",
       "min": 5,
       "max": 7,
       "repeat": false,
-      "completionDays": 1
+      "completionDays": 1,
+      "v15Family": null,
+      "tier": 0
     },
     {
-      "id": "queueExpress",
-      "name": "混雑時間だけレジ応援を固定配置",
-      "role": "discovery",
-      "kind": "queue",
+      "id": "dateShift",
+      "kind": "gray",
+      "name": "賞味期限の表示をこっそり延ばす",
+      "desc": "捨てる商品が減り、棚が埋まって見える。あとで気づく客が、いるかもしれない。",
       "delta": [
-        -2,
-        1,
         0,
+        0,
+        -4,
+        0
+      ],
+      "attractionOnCompletion": 3,
+      "min": 2,
+      "max": 6,
+      "repeat": false,
+      "completionDays": 1,
+      "risk": [
+        0,
+        0,
+        2,
         1
-      ],
-      "attractionOnCompletion": 0,
-      "desc": "行列を短縮。増員した案内の声が増え、通路も一部狭くなります。",
-      "min": 1,
-      "max": 7,
-      "completionDays": 1,
-      "repeat": false,
-      "f17Only": true
+      ]
     },
     {
-      "id": "cartSigns",
-      "name": "カートの待避位置を床に表示",
-      "role": "discovery",
-      "kind": "aisle",
+      "id": "complaintHide",
+      "kind": "gray",
+      "name": "ご意見箱をレジの裏に移す",
+      "desc": "見つけにくい場所に移す。売場は何も変わらないが、ご意見は減る。",
       "delta": [
-        0,
         -2,
-        1,
-        0
-      ],
-      "attractionOnCompletion": 0,
-      "desc": "通行帯を広げますが、棚の置き場所を減らします。",
-      "min": 1,
-      "max": 7,
-      "completionDays": 1,
-      "repeat": false,
-      "f17Only": true
-    },
-    {
-      "id": "eveningRestock",
-      "name": "夕方に補充する商品を絞る",
-      "role": "discovery",
-      "kind": "stock",
-      "delta": [
-        1,
-        0,
         -2,
-        0
-      ],
-      "attractionOnCompletion": 0,
-      "desc": "欠品を減らすため、夕方のレジ応援を補充作業へ回します。",
-      "min": 1,
-      "max": 7,
-      "completionDays": 1,
-      "repeat": false,
-      "f17Only": true
-    },
-    {
-      "id": "quietNotices",
-      "name": "特売案内を売場の札に切り替える",
-      "role": "discovery",
-      "kind": "noise",
-      "delta": [
-        1,
-        0,
         0,
         -2
       ],
-      "attractionOnCompletion": 0,
-      "desc": "放送を減らしますが、案内の質問がレジに集中します。",
-      "min": 1,
-      "max": 7,
-      "completionDays": 1,
-      "repeat": false,
-      "f17Only": true
-    },
-    {
-      "id": "inspectBack",
-      "name": "店舗裏手の状況を確認する",
-      "role": "discovery",
-      "kind": "local",
-      "delta": [
-        0,
-        0,
-        0,
-        0
-      ],
-      "attractionOnCompletion": 0,
-      "desc": "搬入口と社の周辺を調査します。確認だけでは売場の混雑は改善しません。",
+      "attractionOnCompletion": 2,
       "min": 2,
-      "max": 5,
-      "completionDays": 1,
+      "max": 7,
       "repeat": false,
-      "f17Only": true
+      "completionDays": 1,
+      "risk": [
+        1,
+        1,
+        0,
+        0
+      ]
     },
     {
-      "id": "removeShrine",
-      "name": "老朽化した社の撤去を手配する",
-      "role": "discovery",
-      "kind": "local",
+      "id": "stockCover",
+      "kind": "gray",
+      "name": "空の棚に、入荷済みの札を出す",
+      "desc": "棚は空のまま。帳簿の上では、品切れがなくなる。",
       "delta": [
-        0,
         -1,
-        1,
+        0,
+        -3,
         0
       ],
-      "attractionOnCompletion": 0,
-      "desc": "搬入口の通行を改善。撤去工事中は商品の入荷に負担が生じます。",
+      "attractionOnCompletion": 3,
       "min": 3,
       "max": 7,
-      "completionDays": 1,
       "repeat": false,
-      "f17Followup": true
+      "completionDays": 1,
+      "risk": [
+        0,
+        0,
+        2,
+        0
+      ]
     },
     {
-      "id": "productCheck",
-      "name": "棚の商品と仕入伝票を照合する",
-      "kind": "stock",
-      "role": "discovery",
+      "id": "audit",
+      "kind": "odd",
+      "name": "スーパー裏手の不気味な社にお参りする",
+      "desc": "「商売繁盛に効く」と聞いた古い社を訪ねる。",
       "delta": [
         0,
         0,
         0,
-        0
+        1
+      ],
+      "attractionOnCompletion": 1,
+      "min": 3,
+      "max": 5,
+      "repeat": false,
+      "completionDays": 1,
+      "oddReq": 0,
+      "after": 18,
+      "remain": 1
+    },
+    {
+      "id": "camera0",
+      "kind": "odd",
+      "name": "客がいない時間も会計を受け付ける",
+      "desc": "閉店後も会計を続ける。防犯映像に、客の姿はない。",
+      "delta": [
+        -1,
+        -1,
+        0,
+        -1
+      ],
+      "attractionOnCompletion": 1,
+      "min": 4,
+      "max": 6,
+      "repeat": false,
+      "completionDays": 1,
+      "oddReq": 1,
+      "after": 28,
+      "remain": 3
+    },
+    {
+      "id": "open0",
+      "kind": "odd",
+      "name": "裏手の社に生贄を捧げる",
+      "desc": "社から届いた紙には「供物を捧げよ」とだけある。閉店後に、従う。",
+      "delta": [
+        -1,
+        -1,
+        -1,
+        -1
       ],
       "attractionOnCompletion": 0,
-      "desc": "仕入元不明の商品を確認し、記録がないため一時保管します。",
-      "min": 1,
-      "max": 5,
-      "completionDays": 1,
+      "min": 5,
+      "max": 7,
       "repeat": false,
-      "f17Only": true
+      "completionDays": 1,
+      "oddReq": 2,
+      "after": 45,
+      "remain": 5
     }
   ],
   "initialComplaintPool": [
@@ -1123,8 +1061,7 @@
       "key": "shrine",
       "phrase": "商店街の神社で商売繁盛を祈願したらどうですか",
       "firstDayProbability": 0.5,
-      "laterClue": "裏手の社の周りが暗く",
-      "laterGuaranteedDay": 2
+      "laterGuaranteedDay": null
     }
   ],
   "laterGeneralPool": [
@@ -1132,8 +1069,13 @@
       "metric": 0,
       "variants": [
         "レジの最後尾がどこか分かりません。",
-        "買った冷凍食品が帰るころには柔らかくなっていました。",
-        "会計の列が、買い物かご売場まで伸びています。"
+        "買った冷凍食品が、帰るころには柔らかくなっていました。",
+        "会計の列が、買い物かご売場まで伸びています。",
+        "並んでいる間に、かごの中身を二回見直しました。",
+        "前に並んでいる人と、すっかり顔見知りになりました。",
+        "列を間違えたらしく、最初から並び直しました。",
+        "子どもが待ちきれず、お菓子がひとつ増えました。",
+        "会計のころには、何を買いに来たか忘れていました。"
       ]
     },
     {
@@ -1141,7 +1083,12 @@
       "variants": [
         "前から来たカートとすれ違えず、何度も引き返しました。",
         "通路の真ん中に商品が置かれていて、棚が見えません。",
-        "買い物を終えてから出口に出るまで遠回りでした。"
+        "買い物を終えてから、出口に出るまで遠回りでした。",
+        "欲しい商品は見えているのに、手が届きません。",
+        "店の中で「すみません」と十回は言いました。",
+        "通路で立ち話が始まると、誰も動けなくなります。",
+        "カートを置いて、歩いて取りに行きました。",
+        "曲がり角で、カートが三台止まっていました。"
       ]
     },
     {
@@ -1149,7 +1096,12 @@
       "variants": [
         "夕食の材料がまた品切れでした。",
         "昨日あった商品が、今日はどの棚にもありません。",
-        "補充予定を聞いても、誰も分からないようでした。"
+        "補充予定を聞いても、誰も分からないようでした。",
+        "今夜のカレーから、じゃがいもがなくなりました。",
+        "空の棚の前に、いつも同じ顔ぶれが集まっています。",
+        "今週はまだ、豆腐を買えていません。",
+        "代わりにどうぞと言われた商品も、ありませんでした。",
+        "値札だけが、きれいに並んでいます。"
       ]
     },
     {
@@ -1157,7 +1109,12 @@
       "variants": [
         "案内放送が繰り返され、店内で会話ができません。",
         "レジからの呼出音と特売放送が重なっています。",
-        "落ち着いて商品を選ぶことができませんでした。"
+        "落ち着いて商品を選ぶことができませんでした。",
+        "店のテーマソングが、家に帰っても止まりません。",
+        "電話の相手に、今どこにいるのかと聞かれました。",
+        "何の案内だったのか、最後まで聞き取れませんでした。",
+        "赤ちゃんが、やっと寝たところでした。",
+        "補聴器をつけていると、頭が痛くなります。"
       ]
     }
   ],
@@ -1165,7 +1122,7 @@
     {
       "actionId": "register",
       "metric": 1,
-      "body": "レジは増えました。でも、ベビーカーが通れる幅まで減っています。"
+      "body": "レジは増えました。でも、ベビーカーが通れないくらい、通路が狭くなりました。"
     },
     {
       "actionId": "staff",
@@ -1190,22 +1147,27 @@
     {
       "actionId": "compact",
       "metric": 2,
-      "body": "歩きやすくなりました。いつもの牛乳はどこへ行きました？"
+      "body": "歩きやすくなりました。いつもの牛乳はどこへ行きましたか。"
     },
     {
       "actionId": "receive",
       "metric": 3,
-      "body": "棚が埋まったと思ったら、品出しの声掛けがずっと響きます。"
+      "body": "棚が埋まったと思ったら、品出しの声掛けがずっと響いています。"
     },
     {
       "actionId": "pickup",
       "metric": 3,
-      "body": "予約品は便利です。でも受取番号の呼出しが止まりません。"
+      "body": "予約品は便利です。でも、受取番号の呼び出しが止まりません。"
     },
     {
       "actionId": "sale",
       "metric": 0,
-      "body": "ポイントは嬉しいけど、会計までの列が長すぎます。"
+      "body": "ポイントはうれしいけれど、会計までの列が長すぎます。"
+    },
+    {
+      "actionId": "sale",
+      "metric": 2,
+      "body": "ポイントの日なのに、欲しかった物だけ売り切れていました。"
     },
     {
       "actionId": "sale",
@@ -1225,32 +1187,22 @@
     {
       "actionId": "delivery",
       "metric": 3,
-      "body": "宅配窓口の呼出しで、商品を探している間も落ち着きません。"
+      "body": "宅配窓口の呼び出しで、商品を探している間も落ち着きません。"
     },
     {
       "actionId": "discount",
       "metric": 0,
-      "body": "見切り販売が続いて、値引きの時間に行列が集中しています。"
+      "body": "見切り販売が始まってから、値引きの時間に行列が集中しています。"
     },
     {
       "actionId": "discount",
       "metric": 2,
-      "body": "特売が続いて、今度は買いたい商品まで棚からなくなっています。"
+      "body": "値引き目当ての人が多くて、買いたい商品まで棚からなくなります。"
     },
     {
       "actionId": "shift",
       "metric": 3,
       "body": "レジが速くなったのに、案内の声が何度も重なっています。"
-    },
-    {
-      "actionId": "rope",
-      "metric": 0,
-      "body": "カートは通りやすいのに、出口の列に合流できません。"
-    },
-    {
-      "actionId": "limit",
-      "metric": 3,
-      "body": "『お一人2点まで』の説明が、レジで延々と続いています。"
     },
     {
       "actionId": "sampling",
@@ -1260,7 +1212,7 @@
     {
       "actionId": "sampling",
       "metric": 1,
-      "body": "試食の列が商品棚の前まで伸びています。"
+      "body": "試食の列が、商品棚の前まで伸びています。"
     },
     {
       "actionId": "sampling",
@@ -1270,12 +1222,182 @@
     {
       "actionId": "gourmet",
       "metric": 1,
-      "body": "名物フェアを始めたら、特設売場でカートがすれ違えません。"
+      "body": "名物フェアが始まってから、特設売場でカートがすれ違えません。"
+    },
+    {
+      "actionId": "gourmet",
+      "metric": 2,
+      "body": "フェアの商品ばかり並んで、いつもの品が見当たりません。"
     },
     {
       "actionId": "gourmet",
       "metric": 3,
       "body": "名物フェアの案内が大きすぎて、普段の買い物に集中できません。"
+    },
+    {
+      "actionId": "queueExpress",
+      "metric": 1,
+      "body": "レジの応援の人たちが通路に立っていて、カートを通せません。"
+    },
+    {
+      "actionId": "queueExpress",
+      "metric": 3,
+      "body": "夕方になると、案内の声が一斉に大きくなります。"
+    },
+    {
+      "actionId": "cartSigns",
+      "metric": 2,
+      "body": "床の印は見やすいです。そこにあった棚の商品は、どこへ行きましたか。"
+    },
+    {
+      "actionId": "eveningRestock",
+      "metric": 0,
+      "body": "棚は埋まっているのに、レジに人がいません。"
+    },
+    {
+      "actionId": "quietNotices",
+      "metric": 0,
+      "body": "特売の札が見つからなくて、レジで聞いている人が何人もいます。"
+    },
+    {
+      "actionId": "removeShrine",
+      "metric": 2,
+      "body": "裏の工事が始まってから、夕方の入荷が遅れています。"
+    },
+    {
+      "actionId": "queueLane",
+      "metric": 1,
+      "body": "レジの待機列が長くて、買い物の通路が半分になりました。"
+    },
+    {
+      "actionId": "queueLane",
+      "metric": 3,
+      "body": "次のレジを知らせる呼び出しが、ずっと鳴っています。"
+    },
+    {
+      "actionId": "queueReset",
+      "metric": 1,
+      "body": "新しいレジの前に人が集まりすぎて、横を通れません。"
+    },
+    {
+      "actionId": "queueReset",
+      "metric": 3,
+      "body": "レジの案内が増えて、店じゅうに番号が響いています。"
+    },
+    {
+      "actionId": "aisleGuide",
+      "metric": 0,
+      "body": "案内の人に言われた通りに進んだら、全員が同じレジに並んでいました。"
+    },
+    {
+      "actionId": "aisleReset",
+      "metric": 0,
+      "body": "売場は広いのに、レジだけが前より混んでいます。"
+    },
+    {
+      "actionId": "aisleReset",
+      "metric": 2,
+      "body": "通路が広がった分、棚が減って商品が足りません。"
+    },
+    {
+      "actionId": "stockTeam",
+      "metric": 1,
+      "body": "補充の台車が、いつも通路の真ん中にあります。"
+    },
+    {
+      "actionId": "stockTeam",
+      "metric": 3,
+      "body": "補充の人の掛け声が、売場じゅうに響いています。"
+    },
+    {
+      "actionId": "stockReset",
+      "metric": 0,
+      "body": "配送の人もレジに並んでいます。どちらが列ですか。"
+    },
+    {
+      "actionId": "stockReset",
+      "metric": 1,
+      "body": "朝の搬入が終わらず、通路が台車でふさがっています。"
+    },
+    {
+      "actionId": "stockReset",
+      "metric": 3,
+      "body": "搬入の合図が、開店してからも鳴り続けています。"
+    },
+    {
+      "actionId": "quietDesk",
+      "metric": 0,
+      "body": "お知らせの見かたが分からない人が、レジに並んで聞いています。"
+    },
+    {
+      "actionId": "quietReset",
+      "metric": 0,
+      "body": "誰も声をかけてくれないので、レジで全部聞くことになります。"
+    },
+    {
+      "actionId": "quietReset",
+      "metric": 1,
+      "body": "どこに何があるか分からず、同じ通路を何度も往復しました。"
+    },
+    {
+      "actionId": "quietReset",
+      "metric": 2,
+      "body": "品切れかどうかも教えてもらえません。棚は空のままです。"
+    },
+    {
+      "actionId": "weekendStore",
+      "metric": 0,
+      "body": "改装を見に来た人で、レジが動きません。"
+    },
+    {
+      "actionId": "weekendStore",
+      "metric": 2,
+      "body": "改装で棚の場所が変わり、いつもの品がなくなりました。"
+    },
+    {
+      "actionId": "weekendStore",
+      "metric": 3,
+      "body": "改装の工事の音が、一日じゅう続いていました。"
+    },
+    {
+      "actionId": "weekendInventory",
+      "metric": 0,
+      "body": "商品は山ほどあります。レジの列も、山ほどあります。"
+    },
+    {
+      "actionId": "weekendInventory",
+      "metric": 1,
+      "body": "積み上がった箱で、通路の先が見えません。"
+    },
+    {
+      "actionId": "weekendInventory",
+      "metric": 3,
+      "body": "入荷のお知らせが、10分おきに流れます。"
+    },
+    {
+      "actionId": "dateShift",
+      "metric": 2,
+      "body": "同じ惣菜の日付が、昨日と変わっていませんか。"
+    },
+    {
+      "actionId": "dateShift",
+      "metric": 3,
+      "body": "日付のことを聞いたら、店員さんの声が急に小さくなりました。"
+    },
+    {
+      "actionId": "complaintHide",
+      "metric": 0,
+      "body": "ご意見箱が見当たりません。レジの列について書きたいのですが。"
+    },
+    {
+      "actionId": "complaintHide",
+      "metric": 1,
+      "body": "ご意見箱の場所を聞いたら、狭い通路の奥を指されました。"
+    },
+    {
+      "actionId": "stockCover",
+      "metric": 2,
+      "body": "入荷済みの札が出ているのに、棚は空です。どこに入荷したのですか。"
     },
     {
       "actionId": "v15Cascade",
@@ -1442,17 +1564,75 @@
       "actionIds": [
         "productCheck"
       ]
-    },
+    }
+  ],
+  "discoveryFallback": [
     {
-      "pattern": "ご意見箱|苦情を伝えても",
-      "actionIds": [
-        "complaintHide"
+      "metric": 0,
+      "pairs": [
+        [
+          "staff",
+          "pickup"
+        ],
+        [
+          "register",
+          "shift"
+        ],
+        [
+          "ticket",
+          "queueExpress"
+        ]
       ]
     },
     {
-      "pattern": "賞味期限|期限表示",
-      "actionIds": [
-        "dateShift"
+      "metric": 1,
+      "pairs": [
+        [
+          "lane",
+          "floorcheck"
+        ],
+        [
+          "cartSigns",
+          "compact"
+        ],
+        [
+          "aisleGuide",
+          "floorcheck"
+        ]
+      ]
+    },
+    {
+      "metric": 2,
+      "pairs": [
+        [
+          "receive",
+          "forecast"
+        ],
+        [
+          "shelfcheck",
+          "eveningRestock"
+        ],
+        [
+          "limit",
+          "stockTeam"
+        ]
+      ]
+    },
+    {
+      "metric": 3,
+      "pairs": [
+        [
+          "quiet",
+          "quietNotices"
+        ],
+        [
+          "vibration",
+          "rest"
+        ],
+        [
+          "quietDesk",
+          "quietNotices"
+        ]
       ]
     }
   ],
@@ -1489,13 +1669,25 @@
     },
     {
       "metric": 0,
-      "body": "自分で会計したいのですが、セルフレジがいつも混んでいます。",
-      "hint": "セルフレジがいつも混んで",
+      "body": "急いでいる日は、自分で会計を済ませたいです。セルフレジは置かないのでしょうか。",
+      "hint": "セルフレジは置かない",
       "actionIds": [
         "self",
         "queueReset"
       ],
-      "fromDay": 3
+      "fromDay": 3,
+      "unless": "self"
+    },
+    {
+      "metric": 0,
+      "body": "セルフレジの前にも列ができています。レジの並びごと見直せませんか。",
+      "hint": "レジの並びごと見直せ",
+      "actionIds": [
+        "queueReset",
+        "queueLane"
+      ],
+      "fromDay": 3,
+      "needs": "self"
     },
     {
       "metric": 0,
@@ -1569,8 +1761,8 @@
     },
     {
       "metric": 1,
-      "body": "商品の案内係が通路に集まり、逆に歩きにくくなっています。",
-      "hint": "案内係が通路に集まり",
+      "body": "店員さんが通路に集まっていて、かえって歩きにくいです。案内の場所を決めてほしいです。",
+      "hint": "案内の場所を決めて",
       "actionIds": [
         "aisleGuide",
         "aisleReset"
@@ -1599,8 +1791,8 @@
     },
     {
       "metric": 1,
-      "body": "改装した通路にも段ボールが積まれています。通行帯を毎朝点検してほしいです。",
-      "hint": "通行帯を毎朝点検",
+      "body": "通路に段ボールが積まれたままです。開店前に、毎朝点検してほしいです。",
+      "hint": "毎朝点検して",
       "actionIds": [
         "floorcheck",
         "aisleGuide"
@@ -1609,8 +1801,8 @@
     },
     {
       "metric": 1,
-      "body": "レジを増やした結果、カートの置き場がなくなりました。待機列を分けてください。",
-      "hint": "待機列を分けて",
+      "body": "レジの前にカートがたまって、後ろを通れません。待つ場所を分けてください。",
+      "hint": "待つ場所を分けて",
       "actionIds": [
         "queueLane",
         "cartSigns"
@@ -1639,13 +1831,14 @@
     },
     {
       "metric": 2,
-      "body": "よく買う商品は予約して店頭で受け取れると助かります。",
+      "body": "よく買う商品は、予約して店頭で受け取れると助かります。",
       "hint": "予約して店頭で受け取れ",
       "actionIds": [
         "pickup",
         "delivery"
       ],
-      "fromDay": 3
+      "fromDay": 3,
+      "tag": "ご要望"
     },
     {
       "metric": 2,
@@ -1669,8 +1862,8 @@
     },
     {
       "metric": 2,
-      "body": "仕入れたはずの商品が売場にありません。補充担当を増やしてください。",
-      "hint": "補充担当を増やして",
+      "body": "チラシの商品が売場にありません。補充の人を増やしてください。",
+      "hint": "補充の人を増やして",
       "actionIds": [
         "stockTeam",
         "receive"
@@ -1679,8 +1872,8 @@
     },
     {
       "metric": 2,
-      "body": "週末にはいつもの品が一斉になくなります。在庫を融通してもらえませんか。",
-      "hint": "在庫を融通して",
+      "body": "週末になると、いつもの品が一斉になくなります。ほかの店から融通してもらえませんか。",
+      "hint": "ほかの店から融通して",
       "actionIds": [
         "weekendInventory",
         "stockTeam"
@@ -1719,8 +1912,8 @@
     },
     {
       "metric": 3,
-      "body": "スタッフの呼び声が重なっています。休憩と配置を見直してください。",
-      "hint": "休憩と配置を見直して",
+      "body": "店員さんの声が重なって、疲れているように聞こえます。休憩は取れていますか。",
+      "hint": "休憩は取れていますか",
       "actionIds": [
         "rest",
         "shift"
@@ -1729,8 +1922,8 @@
     },
     {
       "metric": 3,
-      "body": "セルフレジの説明音声と館内放送が重なって、何を聞けばよいか分かりません。",
-      "hint": "説明音声と館内放送が重なって",
+      "body": "レジの案内と館内放送が重なって、何を聞けばよいか分かりません。",
+      "hint": "レジの案内と館内放送が重なって",
       "actionIds": [
         "quietDesk",
         "vibration"
@@ -1739,8 +1932,8 @@
     },
     {
       "metric": 3,
-      "body": "店内放送を減らしたのに案内係の声だけ響きます。接客方式を見直せませんか。",
-      "hint": "接客方式を見直せ",
+      "body": "放送も呼び込みも、ずっと同じ調子で続きます。接客のやり方を見直せませんか。",
+      "hint": "接客のやり方を見直せ",
       "actionIds": [
         "quietReset",
         "rest"
@@ -1769,8 +1962,8 @@
     },
     {
       "metric": 3,
-      "body": "お店全体で呼び出し音が重なります。売場ごとの案内を別にできませんか。",
-      "hint": "売場ごとの案内を別に",
+      "body": "店じゅうで呼び出し音が重なります。必要な人にだけ知らせる方法はありませんか。",
+      "hint": "必要な人にだけ知らせる",
       "actionIds": [
         "quietDesk",
         "quietReset"
@@ -1779,8 +1972,8 @@
     },
     {
       "metric": 0,
-      "body": "閉店前のレジが毎日大行列です。閉店時刻を早める対応も検討してほしいです。",
-      "hint": "閉店時刻を早める対応",
+      "body": "閉店前のレジが毎日大行列です。いっそ、閉店を早めたほうがいいのではないですか。",
+      "hint": "閉店を早めた",
       "actionIds": [
         "early"
       ],
@@ -1793,7 +1986,8 @@
       "actionIds": [
         "sampling"
       ],
-      "fromDay": 3
+      "fromDay": 3,
+      "tag": "ご要望"
     },
     {
       "metric": 2,
@@ -1802,12 +1996,35 @@
       "actionIds": [
         "discount"
       ],
-      "fromDay": 3
+      "fromDay": 3,
+      "tag": "ご要望"
     },
     {
       "metric": 2,
-      "body": "棚が空なのに欠品率は低いと書いてあります。欠品率の集計対象を整理して説明してください。",
-      "hint": "欠品率の集計対象を整理",
+      "body": "惣菜が、日付が変わる前に全部下げられていました。まだ食べられそうなのに、もったいないです。",
+      "hint": "まだ食べられそうなのに",
+      "actionIds": [
+        "dateShift",
+        "discount"
+      ],
+      "fromDay": 3,
+      "tag": "ご意見"
+    },
+    {
+      "metric": 0,
+      "body": "レジ横のご意見箱がいっぱいで、紙が入りません。先週の分も、そのままのようです。",
+      "hint": "ご意見箱がいっぱい",
+      "actionIds": [
+        "complaintHide"
+      ],
+      "fromDay": 3,
+      "tag": "ご意見",
+      "unless": "complaintHide"
+    },
+    {
+      "metric": 2,
+      "body": "棚が空なのに、店内の掲示には「欠品率1%」と書いてあります。何を数えているのですか。",
+      "hint": "何を数えているのですか",
       "actionIds": [
         "stockScope",
         "shelfcheck"
@@ -1816,27 +2033,30 @@
     },
     {
       "metric": 2,
-      "body": "いつも同じ商品ばかりです。地元の名物フェアを開いて品揃えを変えてください。",
+      "body": "いつも同じ商品ばかりです。地元の名物フェアを開いて、品揃えを変えてください。",
       "hint": "地元の名物フェアを開いて",
       "actionIds": [
         "gourmet",
         "farmer"
       ],
-      "fromDay": 4
+      "fromDay": 4,
+      "tag": "ご要望"
     },
     {
       "metric": 3,
-      "body": "最近は店内が静かすぎて特売の情報も届きません。ポイント5倍セールの案内があれば嬉しいです。",
-      "hint": "ポイント5倍セールの案内",
+      "body": "特売をやっていても、気づかずに帰ってしまいます。ポイント5倍の日は、大きく知らせてほしいです。",
+      "hint": "ポイント5倍の日",
       "actionIds": [
         "sale"
       ],
-      "fromDay": 4
+      "fromDay": 4,
+      "tag": "ご要望"
     }
   ],
   "discoveryLimits": {
     "maxPoliciesPerUnderline": 2,
     "maxPoliciesPerComplaint": 3,
+    "looksPerDay": 3,
     "randomExtraPolicy": false
   }
 }

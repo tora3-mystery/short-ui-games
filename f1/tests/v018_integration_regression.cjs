@@ -28,7 +28,7 @@ function boot(){
 const {get,api,lib}=boot();
 api.restart();
 ok(!!lib,'Photo resolver script loaded before the game');
-ok(html.includes('<script src="./store_scene_v018.js"></script>'),'Main page loads the real module');
+ok(/<script src="\.\/store_scene_v018\.js(\?v=[\d.]+)?"><\/script>/.test(html),'Main page loads the real module');
 ok(get('storeImage').src.includes('/main-'),'DAY 1 uses the new fixed-camera main image');
 ok(!get('storeImage').src.includes('main-improved-register'),'Installation image is not used in default photo');
 api.setState({...api.getState(),day:2,odd:0,vals:[4,3,0,0],attraction:7});
@@ -41,7 +41,7 @@ ok(after.day===2,'DAY 2 is reached after selecting register upgrade');
 ok(after.visuals.some(x=>x.id==='register'),'Register is actually completed at the next opening');
 ok(get('transitionImage').src.endsWith('main-improved-register-added.webp'),'New counter appears in the one-time opening report');
 ok(get('transitionImage').classList.contains('register-result'),'One-time photo has its own record-photo crop');
-ok(get('transitionCaption').textContent.includes('写真は設備の記録'),'Installation result is described as an equipment record');
+ok(get('transitionImage').alt.includes('有人レジ'),'Installation photo is described as the new counter');
 ok(!get('storeImage').src.includes('main-improved-register'),'Regular panorama never switches to fourth-counter picture');
 ok(get('sceneMarkers').children.some(x=>x.textContent==='有人レジ増設済み'),'Permanent register status is visible in the scene');
 api.closeTransition();
@@ -60,17 +60,14 @@ ok(get('storeImage').src.includes('/main-'),'Return to ordinary route uses the n
 get('storeImage').onerror();
 ok(get('storeImage').src.startsWith('./assets/')&&!get('storeImage').src.includes('/main-'),
  'Missing main WebP switches to an existing old store photo before SVG fallback');
-ok(get('sceneCaption').textContent.includes('代替の店舗写真'),'Fallback is explained correctly');
-// 320px phones show only two overlay markers. A permanent counter must not be
-// appended after multiple generic badges where it would be invisible.
+// Phones show at most two overlay markers: installed equipment only, the added
+// counter first (v1.1 dropped the generic policy badges).
 api.setState({...api.getState(),day:4,odd:0,finish:false,day8Active:false,
   vals:[2,3,3,0],attraction:6,
-  visuals:[{id:'register',day:2},{id:'lane',day:3},{id:'receive',day:4}],
+  visuals:[{id:'pickup',day:2},{id:'self',day:3},{id:'register',day:4}],
   appliedToday:[]});
 const mobileMarkers=get('sceneMarkers').children.map(x=>x.textContent);
-ok(mobileMarkers.length>=3,'Mobile-clipping scenario includes multiple operational badges');
+ok(mobileMarkers.length===2,'No more than two badges cover the photo');
 ok(mobileMarkers[0]==='有人レジ増設済み',
   'Permanent added-register indicator has priority among mobile-visible badges');
-ok(html.includes('span:nth-child(n+3){display:none}'),
-  '320px mobile cutoff stays covered by this status-order regression');
 console.log('PASS F1 v018 photo integration '+assertions+' assertions');

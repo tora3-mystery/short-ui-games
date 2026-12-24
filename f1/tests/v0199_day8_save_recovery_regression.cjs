@@ -14,6 +14,7 @@ function boot(memory=new Map()){const nodes=new Map(),window={};
  new Function('window','module',photo)(window,{exports:{}});
  new Function('document','localStorage','window','scrollTo','confirm',js)(document,storage,window,()=>{},()=>true);
  return{api:window.__F1_DEBUG__,get:document.getElementById,memory};}
+const textOf=n=>(n.textContent||'')+(n.children||[]).map(textOf).join('');
 let checks=0;function ok(value,why){checks++;if(!value)throw Error('v0199 check '+checks+': '+why)}
 const run=boot();run.api.restart();
 const base={...run.api.getState(),version:10,day:8,odd:3,day8Active:false,day8Stage:0,
@@ -25,7 +26,7 @@ ok(restored.api.getState().day8OpeningPending,'Restored DAY 8 presents opening')
 ok(JSON.parse(restored.memory.get('f1-v10')).day8Active,'Migration persists, no repeated fallback');
 restored.api.resumeCurrent();
 ok(!restored.get('day8Panel').classList.contains('hidden')&&restored.get('game').classList.contains('hidden'),'Human-day screen, not ordinary day 8');
-ok(!restored.get('dayTransition').classList.contains('hidden')&&restored.get('transitionTitle').innerHTML.includes('人曜日'),'Opening clearly states human day');
+ok(!restored.get('dayTransition').classList.contains('hidden')&&textOf(restored.get('transitionTitle')).includes('人曜日'),'Opening clearly states human day');
 ok(restored.get('day8Sales').textContent==='88人'&&restored.get('day8Meters').children[0].innerHTML.includes('石'),'Broken numbers present');
 ok(restored.get('day8Feedback').children.length===10,'Ten impossible customer letters');
 restored.api.advanceDay8();ok(!restored.api.getState().finish,'Cannot bypass unrevealed finale');
