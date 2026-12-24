@@ -4,12 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),html=fs.readFileSync(path.
 function el(){const c=new Set(['hidden']);return {children:[],style:{},textContent:'',innerHTML:'',className:'',classList:{contains:x=>c.has(x),add:(...xs)=>xs.forEach(x=>c.add(x)),remove:(...xs)=>xs.forEach(x=>c.delete(x)),toggle:(x,y)=>y?c.add(x):c.delete(x)},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},focus(){},setAttribute(){},getAttribute(){return null}}}
 function boot(db=new Map()){const nodes=new Map(),window={},document={body:el(),createElement:el,getElementById:id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)}},storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};new Function('window','module',photo)(window,{exports:{}});new Function('document','localStorage','window','scrollTo','confirm',js)(document,storage,window,()=>{},()=>true);return{api:window.__F1_DEBUG__,get:document.getElementById,db}}
 let checks=0;const ok=(x,m)=>{checks++;if(!x)throw Error('v0198 '+checks+' '+m)},seed=i=>Math.imul(i+1,2654435761)>>>0;
-const p=boot();p.api.startPractice(false);ok(p.get('day0Sales').textContent==='50万円','DAY0 sales');ok(html.includes('通路混雑の不満度')&&html.includes('品切れの不満度'),'DAY0 complete metrics');
-p.get('day0Investigate').onclick();ok(!p.get('day0CoachNotice').classList.contains('hidden'),'First speech visible');
-p.get('day0CoachClose').onclick();ok(p.get('day0CoachNotice').classList.contains('hidden'),'Speech dismissable');
-p.get('day0Apply').onclick();ok(p.get('day0CoachNoticeText').textContent.includes('3→2'),'Second speech distinct');
-p.get('day0Finish').onclick();ok(p.get('day0CoachNotice').classList.contains('hidden'),'Speech cleared on finish');
-ok(!html.includes('負担度')&&html.includes('body .action.odd-action.odd-tier-1'),'Terminology and pale shrine CSS');
+const p=boot();p.api.startPractice();ok(p.get('day0Meters').children.length===4&&p.get('day0Meters').children[0].innerHTML.includes('3/5'),'DAY0 complete metrics');const line0=p.get('day0Coach').textContent;ok(line0.includes('下線'),'First speech visible');
+p.get('day0Investigate').onclick();const line1=p.get('day0Coach').textContent;ok(line1!==line0,'Second speech distinct');
+p.get('day0Apply').onclick();ok(p.get('day0Meters').children[0].innerHTML.includes('2/5')&&p.get('day0Meters').children[3].innerHTML.includes('1/5'),'Practice shows one improvement and one side effect');
+p.get('day0Finish').onclick();ok(p.get('day0Panel').classList.contains('hidden')&&p.api.getState().day===1,'Practice hands over to Monday');
+ok(!html.includes('負担度')&&html.includes('.action.odd-action{')&&html.includes('.action.odd-action.odd-tier-3{'),'Terminology and pale shrine CSS');
 const bodies=new Set(),orders=new Set(),authors=new Set(),combinations=new Set();let products=0,shrines=0;
 for(let i=0;i<100;i++){const x=boot();x.api.restart();x.api.setState({...x.api.getState(),policySeed:seed(i),complaintTickets:null,complaintSequence:0});const letters=x.api.getState().complaintTickets;
 ok(letters.length===5&&[0,1,2,3].every(j=>letters.filter(x=>x.metric===j).length===(j===0?2:1)),'5 letters and categories');

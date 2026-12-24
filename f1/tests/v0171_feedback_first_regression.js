@@ -37,21 +37,21 @@ check(!!rewarded,'New policy triggers an inline visual reward');
 check(rewarded.children[0]?.textContent==='対応案を1件発見！','Reward shows one new policy');
 check(a.get('actions').children.some(c=>c.className?.includes('discovery-new-action')),'Corresponding policy card receives the entrance animation');
 check(a.api.focus(ordinary.id,shrineText),'Repeated phrase review succeeds');
-check(!a.get('complaintBoard').children.some(c=>c.children.some(x=>x.className?.includes('discovery-award'))),'Repeat does not fake a new discovery');
+check(a.api.getState().focusKeys.length===1&&a.api.getState().discoveredActions.length===1,'Repeat does not fake a new discovery');
 a.api.restart();
-check(a.get('moneyDetail').textContent.includes('4項目の不満度は各0〜5'),'Condensed HUD instead of formulas/fines');
-check(!a.get('moneyDetail').textContent.includes('基礎30'),'No unwanted formula on HUD');
+check(a.get('goalText').textContent.includes('500万円')&&!a.get('tomorrow').textContent.includes('×'),'HUD shows the weekly goal and no formulas; the formula lives in the help sheet');
 a.api.setState({...a.api.getState(),complaintTickets:[
  customer('reviewA',0,'昨日はレジに20分並びました。通路まで列が伸びていて、カートが通れませんでした。'),
  customer('reviewB',2,'夕食の材料がまた品切れでした。'),
  customer('reviewC',3,'案内放送が繰り返され、店内で会話ができません。')
 ]});
-const highlights=a.get('complaintBoard').children[0].children[1].children.filter(n=>n.className==='complaint-focus').map(n=>n.textContent);
+const highlights=a.get('complaintBoard').children[0].children[1].children.filter(n=>/complaint-focus/.test(n.className)).map(n=>n.textContent);
 check(highlights.length===2,'Exactly two highlighted phrases in same customer comment');
 check(highlights[0]==='レジに20分並びました'&&highlights[1]==='カートが通れませんでした','Highlight the two specified meaningful spans');
 check(a.api.focus('reviewA','レジに20分並びました'),'First clicked phrase');
 check(['register','pickup'].every(id=>a.api.availableIds().includes(id))&&a.api.getState().discoveredActions.length===2,'One phrase discovers exactly two relevant policies');
-check(a.get('actions').children.some(c=>c.innerHTML.includes('有人レジを増設')),'Discovered policy visible in actual action cards');
+const textOf=n=>(n.textContent||'')+(n.children||[]).map(textOf).join('');
+check(a.get('actions').children.some(c=>textOf(c).includes('有人レジを増設')),'Discovered policy visible in actual action cards');
 check(a.api.focus('reviewA','カートが通れませんでした'),'Second phrase same complaint');
 check(a.api.focus('reviewB','夕食の材料がまた品切れ'),'Third phrase from another complaint');
 check(a.api.getState().focusKeys.length===3,'Only three investigations spent');
@@ -60,14 +60,14 @@ check(a.api.focus('reviewA','レジに20分並びました'),'Repeat inspection 
 check(a.api.getState().focusKeys.length===3,'Repeat does not increase three');
 const b=boot(a.db);b.api.resumeCurrent();
 check(b.api.getState().focusKeys.length===3,'Save and resume remembers three consumed');
-check(b.get('investigationCount').textContent.includes('あと0箇所'),'Counter shows zero remaining');
+check(b.get('investigationCount').textContent.includes('今日はここまで'),'Counter shows zero remaining');
 b.api.play('idle');
 b.get('undo').onclick();
 check(b.api.getState().focusKeys.length===3,'Undo action does not replenish investigations');
 b.api.play('idle');b.api.advance();b.api.closeTransition();
-check(b.get('investigationCount').textContent.includes('あと3箇所'),'Day increment refreshes quota');
+check(b.get('investigationCount').textContent.includes('あと3か所'),'Day increment refreshes quota');
 check(b.api.focus('reviewA','レジに20分並びました'),'Same phrase repeat across days is free');
-check(b.api.getState().focusKeys.length===3||b.api.getState().focusKeys.length===0,'Historic repeat does not consume a fresh investigation');
+check([0,3].includes(b.api.getState().focusKeys.length),'Historic repeat does not consume a fresh investigation');
 const c=boot();c.api.restart();c.api.setState({...c.api.getState(),policySeed:1,complaintTickets:null});
 const shrineSource=c.api.getState().complaintTickets.find(t=>t.metric===3);
 check(!c.api.availableIds().includes('shrine'),'Ordinary shrine cannot be chosen without examining a complaint');

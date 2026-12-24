@@ -29,7 +29,7 @@ x.api.setState({...x.api.getState(),complaintTickets:[
  complaint('reviewB',2,'夕食の材料がまた品切れでした。'),
  complaint('reviewC',3,'案内放送が繰り返され、店内で会話ができません。')
 ]});
-const underlines=x.get('complaintBoard').children[0].children[1].children.filter(n=>n.className==='complaint-focus').map(n=>n.textContent);
+const underlines=x.get('complaintBoard').children[0].children[1].children.filter(n=>/complaint-focus/.test(n.className)).map(n=>n.textContent);
 test(underlines.length===2,'Only two highlights in example complaint');
 test(underlines[0]==='レジに20分並びました'&&underlines[1]==='カートが通れませんでした','Highlight exact requested spans');
 test(x.api.focus('reviewA','レジに20分並びました'),'First focus');
@@ -42,11 +42,11 @@ test(x.api.getState().focusKeys.length===3,'Repeated focus does not spend a use'
 test(['register','pickup','lane','eveningRestock'].every(id=>x.api.availableIds().includes(id)),'Two underlines in one letter share a three-policy budget');
 x=boot();test(x.api.getState().focusKeys.length===3,'Investigation save/restore');
 x.api.resumeCurrent();
-test(x.get('investigationCount').textContent.includes('あと0箇所'),'Resume shows no more investigations');
+test(x.get('investigationCount').textContent.includes('今日はここまで'),'Resume shows no more investigations');
 x.api.play('idle');test(x.api.getState().needsAdvance,'End-day selection');
 x.get('undo').onclick();
 test(x.api.getState().focusKeys.length===3&&!x.api.getState().needsAdvance,'Undo policy does not refund investigations');
 x.api.play('idle');x.api.advance();x.api.closeTransition();
-test(x.get('investigationCount').textContent.includes('あと3箇所'),'Next day resets remaining count');
+test(x.get('investigationCount').textContent.includes('あと3か所'),'Next day resets remaining count');
 test(x.api.getState().discoveredActions.includes('lane'),'Discovered alternatives persist into next day');
 console.log('PASS F1 v0.17 discovery '+checks+' checks');

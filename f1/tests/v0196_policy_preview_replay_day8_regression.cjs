@@ -21,13 +21,14 @@ function boot(saved=new Map()){
  new Function('document','localStorage','window','scrollTo','confirm',js)(document,localStorage,window,()=>{},()=>true);
  return {api:window.__F1_DEBUG__,get:document.getElementById,db:saved};
 }
+const textOf=n=>(n.textContent||'')+(n.children||[]).map(textOf).join('');
 let checks=0;
 function ok(x,label){checks++;if(!x)throw Error('v0196 check '+checks+': '+label)}
 const letter={id:'reviewA',metric:0,body:'昨日はレジに20分並びました。通路まで列が伸びていて、カートが通れませんでした。',
  customer:'reviewA',day:1,status:'open',replies:[]};
 const start=boot();start.api.restart();start.api.setState({...start.api.getState(),complaintTickets:[letter]});
 ok(start.api.focus('reviewA','レジに20分並びました'),'Tap a real complaint underline');
-const card=[...start.get('actions').children,...start.get('moreActionsBody').children].find(x=>x.innerHTML.includes('予約受取窓口'));
+const card=[...start.get('actions').children,...start.get('moreActionsBody').children].find(x=>textOf(x).includes('予約受取窓口'));
 ok(!!card,'Find a policy card by name');
 const old=JSON.stringify(start.api.getState());
 card.onclick();
@@ -35,7 +36,7 @@ ok(!start.get('policyConfirm').classList.contains('hidden'),'Preview opens');
 ok(old===JSON.stringify(start.api.getState()),'Preview cannot commit a policy');
 ok(start.get('policyConfirmImpacts').children.length===5,'Preview lists five metrics');
 ok(start.get('policyConfirmImpacts').children[1].children[1].textContent.includes('2 → 1'),'Preview calculates real severity delta');
-ok(start.get('policyConfirmForecast').textContent.includes('自然悪化'),'Forecast distinguishes uncontrollable changes');
+ok(textOf(start.get('policyConfirmImpacts').children[1].children[2]).includes('対応 −1')&&textOf(start.get('policyConfirmSales')).includes('50 → 80万円'),'Preview separates the policy effect and shows tomorrow\'s sales');
 start.get('policyConfirmNo').onclick();
 ok(start.get('policyConfirm').classList.contains('hidden')&&old===JSON.stringify(start.api.getState()),'Cancel is reversible');
 card.onclick();start.get('policyConfirmYes').onclick();
@@ -43,7 +44,7 @@ ok(start.api.getState().day===2&&start.api.getState().days.length===1,'Confirm a
 ok(!start.api.getState().needsAdvance&&start.get('overlay').classList.contains('hidden'),'No duplicate daily-report dialog');
 ok(!start.get('dayTransition').classList.contains('hidden'),'Next morning result appears');
 ok(start.get('transitionDecision').textContent.includes('予約受取窓口')&&!start.get('transitionDecision').textContent.includes('改善'),'Action name only in heading');
-ok(start.get('transitionChanges').children.some(x=>x.textContent.includes('不満度')),'Per-indicator impact displayed');
+ok(start.get('transitionChanges').children.some(x=>x.textContent.includes('レジ待ち −1')),'Per-indicator impact displayed');
 ok(start.get('transitionChanges').children.every(x=>!x.textContent.includes('負担度')),'No old burden label');
 const variants=new Set();let extraCount=0;
 for(let seed=1;seed<=64;seed++){
@@ -61,14 +62,14 @@ for(let seed=1;seed<=64;seed++){
 }
 ok(variants.size===1&&extraCount===0,'One tap never generates unrelated bonus policies');
 const end=boot();end.api.restart();end.api.setState({...end.api.getState(),finish:true,ending:'normal_strain'});
-const again=end.get('ending').children.find(x=>x.textContent==='もう一度営業する');
+const seek=(n,t)=>n.textContent===t?n:(n.children||[]).map(c=>seek(c,t)).find(Boolean),again=seek(end.get('ending'),'もう一度営業する');
 ok(!!again,'Replay button present');again.onclick();
-ok(!end.get('intro').classList.contains('hidden')&&!end.get('start').classList.contains('hidden')&&
- !end.get('startOver').classList.contains('hidden'),'Game over offers DAY 0 and DAY 1');
+ok(!end.get('story').classList.contains('hidden')&&end.get('begin').onclick instanceof Function&&
+ end.get('beginHard').onclick instanceof Function,'Game over offers a new week in either mode');
 const d=boot();d.api.restart();d.api.setState({...d.api.getState(),day:8,odd:3,day8Active:true,
  day8OpeningPending:true,day8Revealed:false,finish:false,revenue:360,
  days:Array.from({length:7},(_,i)=>({day:i+1,sales:50}))});d.api.resumeCurrent();
-ok(d.get('transitionTitle').innerHTML.includes('人曜日'),'Opening is already corrupted');
+ok(textOf(d.get('transitionTitle')).includes('人曜日'),'Opening is already corrupted');
 ok(d.get('transitionScore').textContent==='88人'&&d.get('transitionDecision').textContent.includes('第8営業日')&&
  d.get('transitionTotal').textContent.includes('縺ｧ■繧ｫ件'),
  'Human-day opening uses the wrong sales unit and an unreadable checkout count');
@@ -82,7 +83,7 @@ ok(new Set(voices).size>=8,'Ten comments contain diverse surreal writing');
 ok(voices[7].includes('譁ｯ縺ｮ'),'One customer letter includes corrupted text');
 ok(d.get('day8Help').classList.contains('hidden'),'Corrupted help does not open automatically');
 const stableDay8=JSON.stringify(d.api.getState());
-d.get('help').onclick();
+d.get('day8HelpOpen').onclick();
 ok(!d.get('day8Help').classList.contains('hidden'),'Human-day help button opens corrupted guide');
 ok(html.includes('id="day8HelpHeading"')&&html.includes('遊び方（参照先：譁ｯ縺ｮ人曜日）'),'Help modal markup has scrambled heading');
 ok(html.includes('id="day8HelpClose"')&&html.includes('閉じて売場に戻る'),'Help provides a readable exit');

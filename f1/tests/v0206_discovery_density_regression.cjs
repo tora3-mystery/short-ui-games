@@ -22,11 +22,19 @@ const x=boot(),known=new Set(db.actions.map(a=>a.id));
 ok(db.discoveryLimits?.maxPoliciesPerUnderline===2,'Max two policies per underline in DB');
 ok(db.discoveryLimits?.maxPoliciesPerComplaint===3,'Max three policies per whole customer letter in DB');
 ok(db.discoveryLimits?.randomExtraPolicy===false,'Extra seeded policy is off');
-ok(db.discoveryRules.length===23,'Phrase-specific mapping has 23 groups');
+// v1.1 dropped two groups (ご意見箱／賞味期限) that no letter ever matched; both policies now come from real letters.
+ok(db.discoveryRules.length===21,'Phrase-specific mapping has 21 groups');
 const allTargets=new Set();
 for(const row of db.discoveryRules){ok(row.actionIds.length>=1&&row.actionIds.length<=2,'Phrase maps to one/two IDs');for(const id of row.actionIds){ok(known.has(id),'Rule references real action');allTargets.add(id)}}
 for(const row of db.laterFreshPool){ok(row.actionIds.length>=1&&row.actionIds.length<=2,'Late template maps to one/two IDs');ok(row.body.includes(row.hint),'Clickable hint exists');for(const id of row.actionIds){ok(known.has(id),'Late rule references real action');allTargets.add(id)}}
 ok(known.size===50&&allTargets.size===46,'All ordinary policies remain discoverable');
+// The mapping table alone is not enough: each policy must come out of the text of a letter that is really sent.
+const sent=new Set(),collect=ticket=>x.logic.focusSegments(ticket).forEach(p=>p.ids.forEach(id=>sent.add(id)));
+for(const pool of [...db.initialComplaintPool,...db.laterGeneralPool])for(const body of pool.variants)collect({metric:pool.metric,body});
+collect({metric:3,body:'商店街の神社で商売繁盛を祈願したらどうですか。'});collect({metric:-1,body:'裏手の社の周りが暗く'});collect({metric:-1,body:'売場に見掛けない商品がありました。'});
+for(const row of db.actionSideEffectComments)collect({metric:row.metric,body:row.body});
+for(const row of db.laterFreshPool)collect({metric:row.metric,body:row.body,focusHint:{text:row.hint,ids:row.actionIds}});
+ok([...allTargets].every(id=>sent.has(id)),'Every discoverable policy is reachable from a real letter: missing '+[...allTargets].filter(id=>!sent.has(id)));
 ok(['audit','camera0','open0','removeShrine'].every(id=>known.has(id)&&!allTargets.has(id)),'Four condition-gated policies stay separate');
 function validate(ticket){const parts=x.logic.focusSegments(ticket),all=parts.flatMap(p=>p.ids);
  ok(all.length<=3,'Whole complaint budget');ok(parts.every(p=>p.ids.length>=1&&p.ids.length<=2),'Per underline budget');

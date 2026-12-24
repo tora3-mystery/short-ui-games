@@ -70,7 +70,7 @@ ok(b.api.getState().finish&&b.api.getState().endingReason==='店長解任・営�
  '0 forecast on next opening forces termination');
 ok(b.api.getState().days.length===1,'Second day is never traded');
 ok(b.get('transitionScore').textContent==='0万円','Opening reveal foregrounds current sales');
-ok(b.get('transitionScoreLabel').textContent==='本日の日売上見込み',
+ok(b.get('transitionScoreLabel').textContent==='今日の売上見込み',
  'Sales forecast foregrounded, not change');
 ok(b.get('transitionTotal').textContent.startsWith('前日比 '),'Change is small secondary detail');
 ok(b.get('transitionContinue').textContent.includes('営業停止'),'Stop CTA instead of start');

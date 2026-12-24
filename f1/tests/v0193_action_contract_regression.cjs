@@ -26,13 +26,12 @@ function ok(test,reason){checks++;if(!test)throw Error('Action contract '+checks
 const app=boot();app.api.restart();
 const policies=app.policies,all=policies.map(p=>p.id);
 ok(policies.length===50,'Exactly 50 implemented policies');
-ok(html.includes('class="practice-end-banner"')&&html.includes('1日に調べられる下線は3箇所まで'),'Day 0 priority instruction');
+ok(html.includes('調べられるのは1日3か所まで')&&html.includes('不満が1つ増えると、1日の売上は10万円減る'),'Daily limit and cost of dissatisfaction are explained');
 ok(app.get('meters').children[1].innerHTML.includes('通路混雑'),'Aisle crowding');
-ok(app.get('moneyDetail').textContent.includes('4項目の不満度は各0〜5'),'Dissatisfaction versus letters');
-ok(html.includes("'/10　不満度 '"),'Sales report separates attraction and dissatisfaction');
-ok(policies.find(p=>p.id==='display').desc.includes('通路混雑そのものは変わらない'),'Sign action explains correct effect');
-for(const id of ['complaintHide','stockCover'])ok(policies.find(p=>p.id===id).desc.includes('帳票上'),'Gray reporting clarified '+id);
-ok(html.includes('明日も新たなご意見が届き'),'Idle may still worsen naturally');
+ok(html.includes('不満が5になった項目は、さらに15万円減ります'),'Severity-5 surcharge is explained');
+ok(policies.find(p=>p.id==='complaintHide').desc.includes('売場は何も変わらない')&&policies.find(p=>p.id==='stockCover').desc.includes('帳簿の上では'),'Gray reporting clarified');
+ok(policies.every(p=>p.desc.length>=12&&p.desc.length<=48&&p.desc.endsWith('。')&&!/翌営業日|集客\+|クレーム/.test(p.desc)),'Descriptions are short sentences, not design notes');
+ok(html.includes('今日は何も変えない。それでも、ご意見は届く。'),'Idle may still worsen naturally');
 const clamp=x=>Math.max(0,Math.min(5,x));
 for(const p of policies){
  const x=boot(),day=Math.max(p.min||1,Math.min(4,p.max||7)),counts={};
