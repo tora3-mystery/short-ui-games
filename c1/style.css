@@ -107,3 +107,43 @@
 .boss-final-quote{flex:1;min-width:0}
 .boss-final-quote .quote{margin:0 0 9px}
 @media(max-width:380px){.end-grid{gap:5px}.end-score{padding:10px 2px}.end-score strong{font-size:18px}.end-score>span,.end-score-status{font-size:9px}.boss-final{gap:11px}.boss-final-photo,.boss-final-photo img{width:76px}.boss-final-photo{flex-basis:76px}.boss-final-photo img{height:91px}.boss-expression{top:66px;right:-8px;font-size:22px}}
+
+/* スマホの対応画面：状況・指令・選択肢を、できるだけスクロールなしで見渡せるようにする */
+@media(max-width:560px){
+  main{padding-top:14px}
+  .scene-system,.progress-label,.week-legend{display:none}
+  .daytime{margin:0 0 6px;padding:6px 10px;gap:9px}
+  .day-pill{padding:3px 8px}
+  .week-progress{gap:4px;margin:0 0 7px}
+  .week-day{display:flex;align-items:center;gap:4px;padding:4px 5px;border-radius:7px}
+  .week-day-label{margin:0}
+  .week-day-label span{display:none}
+  .week-steps{flex:1;gap:2px}
+  .week-step{height:8px}
+  .week-step.current{border-width:1px}
+  .stats{gap:6px;margin:0 0 7px}
+  .stat{padding:5px 8px 7px}
+  .statline{font-size:10.5px;white-space:nowrap}
+  .statline span+span{display:none}
+  .statnum{font-size:16px;margin:0 0 3px}
+  .bar{height:5px}
+  .boss-mini{margin:0 0 7px;padding:6px 10px;line-height:1.5}
+  .boss-mini>span:last-child{display:none}
+  .toolrow:not(.spaced){flex-wrap:nowrap;gap:5px}
+  .toolrow:not(.spaced) button{flex:1;min-height:34px;padding:4px 2px;font-size:11px;white-space:nowrap}
+  .event-unit{margin-top:9px}
+  .event-type{padding:7px 12px}
+  .event-unit .scene-header{margin:4px 0 0;padding:4px 12px 10px}
+  .scene-title{margin:3px 0 5px;font-size:19px}
+  .scene-description{margin:5px 0;line-height:1.7}
+  .cue{margin-top:8px;padding:7px 11px}
+  .choices{gap:7px;margin-top:9px}
+  .choice{min-height:46px;padding:7px 10px}
+  .choice>span:last-child{line-height:1.45}
+  .boss-orders{grid-template-columns:1fr 1fr}
+  .profile-actions{position:sticky;bottom:0;flex-direction:row;margin:16px -16px -16px;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+  .profile-actions .primary{flex:1.4}
+  .profile-actions button{padding:10px 8px;font-size:13.5px}
+  .daytime.large{padding:8px 12px;font-size:16px}
+  .boss-directive{padding:15px 14px;margin:8px 0 12px}
+}
