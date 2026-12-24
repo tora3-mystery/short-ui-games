@@ -38,6 +38,13 @@ function h115ScreenKey(){
     default:return common;
   }
 }
+// 質問した直後は、ページの先頭ではなく、返ってきた答えを画面の上に出す。
+// 先頭に戻すと、スマホでは答えが画面の下に隠れて、何も起きていないように見える。
+function h115Top(){
+  const asked=(state.phase==="private"&&state.privateShown)||(state.phase==="game"&&state.shown);
+  const answer=asked&&document.querySelector("#main .spoken.interviewer, #main .replies");
+  return answer?Math.max(0,answer.getBoundingClientRect().top+window.scrollY-20):0;
+}
 const h115PreviousRender=render;
 render=function(){
   h115SynchronizeNames();
@@ -46,12 +53,12 @@ render=function(){
   // A radio button, bookmark, document tab, or comparison selection is still
   // the same screen; keep its scroll position. Only actual scene changes reset.
   if(h115LastScreen!==null&&screen!==h115LastScreen){
-    window.scrollTo(0,0);
+    window.scrollTo(0,h115Top());
     // iOS Safari can restore the old scroll position after a large DOM swap.
     // A second reset on the next frame happens only if this screen remains active.
     if(typeof window.requestAnimationFrame==="function"){
       window.requestAnimationFrame(()=>{
-        if(h115ScreenKey()===screen)window.scrollTo(0,0);
+        if(h115ScreenKey()===screen)window.scrollTo(0,h115Top());
       });
     }
   }

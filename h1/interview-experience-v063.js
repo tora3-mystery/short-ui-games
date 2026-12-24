@@ -8,11 +8,11 @@ const H1_V063={
   [
    [
     {term:"協力先の説明",q:"ESの「協力12社」という表現を、もし入社後の報告書で使うならどう直しますか？",human:"数だけ大きく見せたつもりはなかったのですが、今なら協賛11社と機材貸与1社と分けます。",monster:"誤解が生まれるので、協賛11社・貸与1社と正確に書きます。"},
-    {term:"自分の失敗",q:"学園祭の運営で、面接官には話しにくい失敗も一つ教えてください。",human:"「協力12社」と書いたのに、実際に協賛金をくださったのは11社でした。見栄えを優先した部分は反省しています。",monster:"協力先の数え方が曖昧でした。12社のうち1社は機材貸与で、今なら区別します。"}
+    {term:"自分の失敗",q:"学園祭の運営で、面接官には話しにくい失敗も一つ教えてください。",human:"『協力12社』と書いたのに、協賛金をくださったのは11社で、残る1社は機材の貸し出しでした。見栄えを優先した部分は反省しています。",monster:"協力先の数え方が曖昧でした。12社のうち1社は機材貸与で、今なら区別します。"}
    ],
    [
-    {term:"現場の判断",q:"赤い矢印の最後の1本だけ向きを逆にした理由を、知らない人にも説明してください。",human:"入口と出口の案内が混ざると危ないので、最後だけ逆にしました。最初は不安だったんです。",monster:"3本目だけ出口への誘導に使ったからです。分かりやすい方法だったと思います。"},
-    {term:"周囲の反応",q:"会場で矢印を逆に貼ったとき、間違いだと指摘されませんでしたか？",human:"言われました。そこで出口用だと説明しましたが、もっと大きく表示した方がよかったです。",monster:"赤い矢印は3本で、逆向きの最後のものだけ用途が違うと伝えました。"}
+    {term:"現場の判断",q:"赤い矢印の最後の1本だけ向きを逆にした理由を、知らない人にも説明してください。",human:"入口と出口の案内が混ざると危ないので、3本のうち最後の1本だけ逆にしました。最初は不安だったんです。",monster:"3本目だけ出口への誘導に使ったからです。分かりやすい方法だったと思います。"},
+    {term:"周囲の反応",q:"会場で矢印を逆に貼ったとき、間違いだと指摘されませんでしたか？",human:"言われました。赤い矢印3本のうち最後の1本だけ、出口用に逆にしたんです。もっと大きく表示した方がよかったです。",monster:"赤い矢印は3本で、逆向きの最後のものだけ用途が違うと伝えました。"}
    ],
    [
     {term:"片付けの責任",q:"イベントが終了したあと、最後に自分で確かめたものは何でしたか？",human:"誰かが残していないか確認したあと、返却表と照明をチェックしました。あの日は長かったです。",monster:"返却表を照合し、照明を落としたことを確認しました。"},
@@ -22,7 +22,7 @@ const H1_V063={
   [
    [
     {term:"担当の偏り",q:"研究チームの仕事が偏っていると感じたとき、どう伝えましたか？",human:"測定2人、装置調整1人、記録が私という役割を整理して、偏っている部分を相談しました。",monster:"測定2人、装置調整1人、記録1人という分担を示して相談しました。"},
-    {term:"自分の担当",q:"4人のチームで、ほかの人ではなくあなたが引き受けた仕事は何ですか？",human:"私は記録を担当しました。地味な仕事で、最初は少し不満だったのを覚えています。",monster:"私は記録の担当です。測定2人と調整1人の結果を残しました。"}
+    {term:"自分の担当",q:"4人のチームで、ほかの人ではなくあなたが引き受けた仕事は何ですか？",human:"記録です。測定が2人、装置調整が1人で、残った記録が私でした。地味な仕事で、最初は少し不満だったのを覚えています。",monster:"私は記録の担当です。測定2人と調整1人の結果を残しました。"}
    ],
    [
     {term:"忘れられない時刻",q:"研究の話で、数字の中でも特に記憶に残っているものはありますか？",human:"18時12分です。毎日その時刻に自動校正が走るので、ログを見るたび覚えてしまいました。",monster:"自動校正の18時12分ですね。ログに何度も出てきました。"},
@@ -79,8 +79,9 @@ H1_V060.offers=function(person){
    {...H1_V060_DATA.individualAlternatives[person][base],variant:1},
    ...H1_V063.newPrompts[person][base].map((v,n)=>({
      term:v.term,q:v.q,
-     human:privateQuestions[person][base].answer.replace(/」$/," "+v.human+"」"),
-     monster:privateQuestions[person][base].monster.replace(/」$/," "+v.monster+"」"),
+     // 言い換えた質問には、その質問への答えだけを返す。元の答えを前に付けると、同じ話を2回することになる。
+     human:"「"+v.human+"」",
+     monster:"「"+v.monster+"」",
      variant:n+2
    }))
   ];
@@ -91,6 +92,13 @@ H1_V060.offers=function(person){
 };
 // A tense or muddled reply does not identify the creature.
 // Human candidates are sometimes flustered; so is the creature.
+// 文字起こしの体裁をそろえる。文と文は「。」でつなぎ、間の空白と、かぎかっこの直前の句点は残さない。
+function h1Speech(text){
+ return String(text)
+  .replace(/([^\s。、…！？「])\s+(?=[^\s」])/g,"$1。")
+  .replace(/\s+/g,"")
+  .replace(/。」$/,"」");
+}
 function h163Stammer(text,person,round,question,stage){
  const chance=H1_V050.pick(state.seed,100,194,person,round,question,stage);
  const threshold=person===state.monsterIndex?35:32;
@@ -114,8 +122,8 @@ renderPrivate=function(){
 const h163PrivateOffers=H1_V060.offers;
 H1_V060.offers=function(person){
  return h163PrivateOffers(person).map(x=>({...x,
-  human:h163Stammer(x.human,person,person,x.base,1),
-  monster:h163Stammer(x.monster,person,person,x.base,1)
+  human:h1Speech(h163Stammer(x.human,person,person,x.base,1)),
+  monster:h1Speech(h163Stammer(x.monster,person,person,x.base,1))
  }));
 };
 // All explanatory keyword underlines, including ES and archive, are removed.
